@@ -1,47 +1,42 @@
 @import "tailwindcss";
 
-/* Same palette as the html-communication template documents are written in. */
 @theme {
-  --color-bg: #0b0b0c;
-  --color-panel: #121214;
-  --color-panel-2: #18181b;
-  --color-line: #232327;
-  --color-line-2: #2e2e33;
-  --color-ink: #ededee;
-  --color-read: #b9b9be;
-  --color-dim: #85858c;
-  --color-faint: #5a5a61;
-  --color-calm: #8fd4b6;
-  --color-calm-bg: rgb(143 212 182 / 0.09);
-  --color-warn: #e8c27a;
-  --color-warn-bg: rgb(232 194 122 / 0.09);
-  --color-no: #e89a9a;
-  --color-no-bg: rgb(232 154 154 / 0.09);
-}
-
-/* next/font sets these variables on <html>, so they must resolve at runtime. */
-@theme inline {
-  --font-sans: var(--font-figtree), system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-sans: var(--sans);
+  --font-serif: var(--serif);
+  --font-mono: var(--mono);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-panel-2: var(--panel-2);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-ink: var(--ink);
+  --color-read: var(--read);
+  --color-dim: var(--dim);
+  --color-faint: var(--faint);
+  --color-calm: var(--calm);
+  --color-calm-bg: var(--calm-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-no: var(--no);
+  --color-no-bg: var(--no-bg);
 }
 
 @layer base {
   html {
-    color-scheme: dark;
     -webkit-text-size-adjust: 100%;
   }
   body {
     background: var(--color-bg);
     color: var(--color-read);
-    font: 16px/1.6 var(--font-sans);
-    overflow-x: hidden;
+    font: 16px/1.6 var(--sans);
+    overflow-wrap: anywhere;
   }
   h1,
   h2,
   h3 {
     color: var(--color-ink);
-    font-weight: 600;
-    letter-spacing: -0.015em;
+    font-weight: 650;
+    letter-spacing: -0.035em;
     line-height: 1.2;
   }
   a {
@@ -60,44 +55,18 @@
 }
 
 @layer components {
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 500 0.72rem/1 var(--font-mono);
-    letter-spacing: 0.03em;
-    padding: 5px 8px;
-    border-radius: 99px;
-    white-space: nowrap;
-  }
-  .pill::before {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: currentColor;
-  }
-  .pill-live {
-    color: var(--color-calm);
-    background: var(--color-calm-bg);
-  }
-  .pill-done {
-    color: var(--color-dim);
-    background: var(--color-panel-2);
-  }
-
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    font: 500 0.75rem/1 var(--font-mono);
+    font: 600 0.95rem/1.2 var(--sans);
     color: var(--color-read);
-    background: var(--color-panel-2);
+    background: var(--color-panel);
     border: 1px solid var(--color-line-2);
-    border-radius: 8px;
+    border-radius: 6px;
     padding: 8px 12px;
-    min-height: 36px;
+    min-height: 44px;
     white-space: nowrap;
     cursor: pointer;
     text-decoration: none;
@@ -130,14 +99,14 @@
   .field {
     width: 100%;
     min-width: 0;
-    min-height: 40px;
+    min-height: 44px;
     padding: 8px 12px;
     font: inherit;
-    font-size: 0.95rem;
+    font-size: 1rem;
     color: var(--color-ink);
     background: var(--color-panel);
     border: 1px solid var(--color-line-2);
-    border-radius: 10px;
+    border-radius: 6px;
   }
   .field::placeholder {
     color: var(--color-faint);
@@ -152,9 +121,7 @@
   }
 
   .label {
-    font: 500 0.74rem var(--font-mono);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--color-faint);
+    font: 550 0.95rem var(--sans);
+    color: var(--color-read);
   }
 }

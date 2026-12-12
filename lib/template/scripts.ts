@@ -1,12 +1,12 @@
-// The template's three bottom scripts (side nav, Mermaid, sliders and copy
+// The template's three bottom scripts (contents menu, Mermaid, sliders and copy
 // buttons), reshaped into re-runnable functions on `window.report` so the live
 // client can apply them to sections that arrive after load:
-//   report.nav()             rebuilds the side nav from the current sections
+//   report.nav()             rebuilds the contents menu from the current sections
 //   report.diagrams(nodes)   renders pre.mermaid nodes not rendered yet
 //   report.enhance(root)     binds sliders, copy, patch and hex inside root
 
 export const navJs = String.raw`
-  // Side nav: one numbered entry per main > section[id]. The label is the
+  // Contents menu: one numbered entry per main > section[id]. The label is the
   // section's data-nav, else its h2. The current section is the last one whose
   // top passed 30% of the viewport, or the final one at the bottom of the page.
   // Empty sections show as pending, and sections the live client marked with
@@ -15,6 +15,25 @@ export const navJs = String.raw`
     var nav = document.querySelector("nav.side");
     var ol = nav && nav.querySelector("ol");
     if (!ol) return;
+    var toggle = document.querySelector(".contents");
+    function setOpen(open) {
+      nav.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) {
+        var active = nav.querySelector("[aria-current]");
+        if (active) {
+          active.focus({ preventScroll: true });
+          nav.scrollTop = active.offsetTop - nav.clientHeight / 2;
+        }
+      }
+    }
+    toggle.addEventListener("click", function () { setOpen(!nav.classList.contains("open")); });
+    document.addEventListener("click", function (e) {
+      if (!toggle.contains(e.target) && (!nav.contains(e.target) || e.target.closest("a"))) setOpen(false);
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && nav.classList.contains("open")) { setOpen(false); toggle.focus(); }
+    });
     var sections = [];
     var links = [];
     var current = -1;
@@ -31,8 +50,13 @@ export const navJs = String.raw`
         n.textContent = String(i + 1).padStart(2, "0");
         var t = document.createElement("span");
         t.textContent = sec.dataset.nav || (h2 ? h2.textContent.trim() : sec.id);
-        a.append(n, t);
-        if (!sec.firstChild) a.classList.add("pending");
+        var state = document.createElement("span");
+        state.className = "progress";
+        state.title = sec.dataset.state;
+        state.setAttribute("role", "img");
+        state.setAttribute("aria-label", sec.dataset.state);
+        a.dataset.state = sec.dataset.state;
+        a.append(n, t, state);
         if (sec.hasAttribute("data-fresh")) a.classList.add("fresh");
         var li = document.createElement("li");
         li.append(a);
@@ -60,7 +84,7 @@ export const navJs = String.raw`
       var probe = window.innerHeight * 0.3;
       var i = 0;
       sections.forEach(function (s, k) { if (s.getBoundingClientRect().top < probe) i = k; });
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) i = sections.length - 1;
+      if (window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) i = sections.length - 1;
       if (i === current) return;
       current = i;
       links.forEach(function (a, k) {
@@ -69,7 +93,6 @@ export const navJs = String.raw`
       });
       // Keep the current entry visible inside the nav itself, never the page.
       var li = links[i].parentElement;
-      if (ol.scrollWidth > ol.clientWidth) ol.scrollTo({ left: li.offsetLeft - 16 });
       if (nav.scrollHeight > nav.clientHeight) {
         var top = li.offsetTop - nav.clientHeight / 2;
         nav.scrollTo({ top: Math.max(0, top) });
@@ -90,7 +113,8 @@ export const diagramsJs = String.raw`
   // the breakpoint changes. Loads only once a diagram exists.
   (function () {
     var narrow = window.matchMedia("(max-width: 720px)");
-    var font = "Figtree, system-ui, sans-serif";
+    var font = "Hanken Grotesk, system-ui, sans-serif";
+    var c = report.colors;
     var loading = null;
     function load() {
       if (loading) return loading;
@@ -103,40 +127,40 @@ export const diagramsJs = String.raw`
           fontFamily: font,
           themeVariables: {
             darkMode: true,
-            background: "#121214",
+            background: c.panel,
             fontFamily: font,
             fontSize: "14px",
-            primaryColor: "#18181b",
-            primaryTextColor: "#ededee",
-            primaryBorderColor: "#2e2e33",
-            secondaryColor: "#18181b",
-            tertiaryColor: "#121214",
-            lineColor: "#5a5a61",
-            textColor: "#ededee",
-            mainBkg: "#18181b",
-            nodeBorder: "#2e2e33",
-            clusterBkg: "#0b0b0c",
-            clusterBorder: "#232327",
-            titleColor: "#85858c",
-            edgeLabelBackground: "#121214",
-            actorBkg: "#18181b",
-            actorBorder: "#2e2e33",
-            actorTextColor: "#ededee",
-            signalColor: "#85858c",
-            signalTextColor: "#ededee",
-            noteBkgColor: "#1e1b14",
-            noteBorderColor: "#e8c27a",
-            noteTextColor: "#ededee"
+            primaryColor: c.panel2,
+            primaryTextColor: c.ink,
+            primaryBorderColor: c.line2,
+            secondaryColor: c.panel2,
+            tertiaryColor: c.panel,
+            lineColor: c.dim,
+            textColor: c.ink,
+            mainBkg: c.panel2,
+            nodeBorder: c.line2,
+            clusterBkg: c.bg,
+            clusterBorder: c.line,
+            titleColor: c.dim,
+            edgeLabelBackground: c.panel,
+            actorBkg: c.panel2,
+            actorBorder: c.line2,
+            actorTextColor: c.ink,
+            signalColor: c.dim,
+            signalTextColor: c.ink,
+            noteBkgColor: c.panel2,
+            noteBorderColor: c.warn,
+            noteTextColor: c.ink
           },
-          flowchart: { curve: "basis", htmlLabels: true, useMaxWidth: true, nodeSpacing: 32, rankSpacing: 40, padding: 10, diagramPadding: 8, wrappingWidth: 160 },
+          flowchart: { curve: "basis", htmlLabels: true, useMaxWidth: true, nodeSpacing: 32, rankSpacing: 40, padding: 10, diagramPadding: 8, wrappingWidth: 120 },
           sequence: { useMaxWidth: true, mirrorActors: false },
           themeCSS: [
             ".node rect, .node polygon, .node circle, .node path { rx: 10px; ry: 10px; }",
             "g, rect, polygon, path, circle, ellipse, line { filter: none !important; }",
             ".flowchart-link.edge-thickness-normal { stroke-width: 1.5px; }",
-            ".flowchart-link.edge-thickness-thick { stroke-width: 2.5px; stroke: #b9b9be; }",
-            ".edgeLabel, .edgeLabel p { color: #85858c; font-family: 'IBM Plex Mono', monospace; font-size: 12px; }",
-            ".cluster-label, .cluster-label span { color: #85858c; font-weight: 600; }"
+            ".flowchart-link.edge-thickness-thick { stroke-width: 2.5px; stroke: " + c.read + "; }",
+            ".edgeLabel, .edgeLabel p { color: " + c.dim + "; font-family: 'Source Code Pro', monospace; font-size: 12px; }",
+            ".cluster-label, .cluster-label span { color: " + c.dim + "; font-weight: 600; }"
           ].join("\n")
         });
         return mermaid;
@@ -185,7 +209,21 @@ export const diagramsJs = String.raw`
     // data-src holds the original source; its presence marks a node as taken.
     report.diagrams = function (nodes) {
       var fresh = Array.prototype.filter.call(nodes, function (el) { return !el.dataset.src; });
-      fresh.forEach(function (el) { el.dataset.src = el.textContent.trim(); });
+      fresh.forEach(function (el) {
+        el.dataset.src = el.textContent.trim();
+        el.setAttribute("role", "button");
+        el.setAttribute("aria-label", "Enlarge diagram");
+        el.setAttribute("aria-pressed", "false");
+        el.tabIndex = 0;
+        el.addEventListener("click", function () {
+          el.setAttribute("aria-pressed", String(el.classList.toggle("enlarged")));
+        });
+        el.addEventListener("keydown", function (event) {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          el.click();
+        });
+      });
       return enqueue(fresh);
     };
     var initial = document.querySelectorAll("pre.mermaid");
@@ -360,6 +398,13 @@ export const widgetsJs = String.raw`
       each(root, ".gallery img, .diagram img", function (img) {
         if (img.closest(".cmp")) return;
         img.classList.add("zoomable");
+        img.tabIndex = 0;
+        img.setAttribute("role", "button");
+        img.addEventListener("keydown", function (event) {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          img.click();
+        });
         img.addEventListener("click", function () { lightbox(img); });
       });
 
@@ -427,7 +472,7 @@ export const widgetsJs = String.raw`
       reopened = [];
       if (window.Chart) Object.values(Chart.instances).forEach(function (c) { c.resize(); });
     });
-    var pdf = document.querySelector("nav.side .pdf");
+    var pdf = document.querySelector(".mast .pdf");
     if (pdf) pdf.addEventListener("click", function () { window.print(); });
 
     report.enhance(document);

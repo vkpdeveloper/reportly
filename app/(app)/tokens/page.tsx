@@ -8,9 +8,6 @@ import { createToken, revokeToken } from "../actions";
 
 export const metadata: Metadata = { title: "Tokens · Reportly" };
 
-// Shared by the header and every row so the columns line up on desktop.
-const COLUMNS = "md:grid md:grid-cols-[minmax(0,1fr)_9rem_7rem_7rem_11.5rem] md:gap-4";
-
 type TokenRow = { id: string; name: string; last4: string; created_at: number; last_used_at: number | null };
 
 export default async function TokensPage() {
@@ -22,47 +19,37 @@ export default async function TokensPage() {
 
   return (
     <>
-      <h1 className="text-2xl">Tokens</h1>
+      <h1 className="text-4xl sm:text-[2.75rem]">Tokens</h1>
       <CreateToken action={createToken} />
 
       {tokens.length > 0 && (
-        <div className="mt-8 overflow-hidden rounded-[14px] border border-line bg-panel">
-          <div className={`label hidden border-b border-line bg-panel-2 px-4 py-2.5 ${COLUMNS}`}>
-            <span>Name</span>
-            <span>Token</span>
-            <span>Created</span>
-            <span>Last used</span>
-            <span />
-          </div>
-          <ul>
-            {tokens.map((token) => (
-              <li
-                key={token.id}
-                className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-3 last:border-b-0 md:items-center ${COLUMNS}`}
-              >
-                <span className="w-full font-medium break-words text-ink">{token.name}</span>
-                <span className="font-mono text-sm text-read">rpt_...{token.last4}</span>
-                <span className="text-sm text-dim">
-                  <span className="md:hidden">Created </span>
-                  <RelativeTime ms={token.created_at} />
-                </span>
-                <span className="text-sm text-dim">
-                  {token.last_used_at === null ? (
-                    "Never used"
-                  ) : (
-                    <>
-                      <span className="md:hidden">Used </span>
-                      <RelativeTime ms={token.last_used_at} />
-                    </>
-                  )}
-                </span>
-                <span className="ml-auto flex justify-end md:ml-0">
-                  <ConfirmButton action={revokeToken} id={token.id} label="Revoke" confirmLabel="Yes, revoke" />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <ul className="mt-8 divide-y divide-line">
+          {tokens.map((token) => (
+            <li key={token.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-6">
+              <div className="min-w-0 flex-[1_1_15rem]">
+                <div className="flex flex-wrap items-baseline gap-x-4">
+                  <h2 className="text-xl tracking-tight sm:text-2xl">{token.name}</h2>
+                  <code className="text-sm text-read">rpt_••••{token.last4}</code>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-x-3 text-sm text-dim">
+                  <span>
+                    Created <RelativeTime ms={token.created_at} />
+                  </span>
+                  <span>
+                    {token.last_used_at === null ? (
+                      "Never used"
+                    ) : (
+                      <>
+                        Last used <RelativeTime ms={token.last_used_at} />
+                      </>
+                    )}
+                  </span>
+                </div>
+              </div>
+              <ConfirmButton action={revokeToken} id={token.id} label="Revoke" confirmLabel="Yes, revoke" />
+            </li>
+          ))}
+        </ul>
       )}
     </>
   );

@@ -35,7 +35,7 @@ const liveClientBody = String.raw`
     var MAX_BACKOFF_MS = 30000;
     var main = document.getElementById("top");
     var brand = document.querySelector("nav.side .brand");
-    var chip = document.querySelector("nav.side .status");
+    var chip = document.querySelector(".mast .status");
     report.state = state;
 
     function ago(ms) {
@@ -47,10 +47,20 @@ const liveClientBody = String.raw`
       return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     }
     // "Writing · 3 of 6" while sections are still pending, then "Done".
+    // The API tracks revisions, not an explicit "section finished" event.
+    // The most recently edited nonempty section is the live writing position.
     function renderStatus() {
       if (!chip) return;
       var all = main.querySelectorAll(":scope > section[id]");
-      var pending = main.querySelectorAll(":scope > section[id]:empty").length;
+      var writing = null;
+      var pending = 0;
+      all.forEach(function (sec) {
+        if (!sec.firstChild) pending++;
+        else if (state.status === "live" && (!writing || +sec.dataset.rev >= +writing.dataset.rev)) writing = sec;
+      });
+      all.forEach(function (sec) {
+        sec.dataset.state = !sec.firstChild ? "Pending" : sec === writing ? "Writing" : "Done";
+      });
       var label = state.status === "done" ? "Done" : "Writing";
       if (state.status !== "done" && pending) label += " · " + (all.length - pending) + " of " + all.length;
       chip.dataset.status = state.status;
@@ -59,7 +69,7 @@ const liveClientBody = String.raw`
     }
     renderStatus();
     // Only the text changes, every 15 s, so this costs nothing between ticks.
-    setInterval(renderStatus, 15000);
+    setInterval(function () { chip.querySelector(".when").textContent = "Updated " + ago(state.updatedAt); }, 15000);
     var inert = document.implementation.createHTMLDocument("");
     // Original markup of each top-level node inside a section. Nodes whose
     // markup is unchanged in an update are kept as they are.
@@ -203,6 +213,7 @@ const liveClientBody = String.raw`
           sec = document.createElement("section");
           sec.id = s.key;
         }
+        sec.dataset.rev = s.rev;
         if (s.nav) sec.dataset.nav = s.nav;
         else delete sec.dataset.nav;
         if (hasHtml) {
@@ -223,6 +234,7 @@ const liveClientBody = String.raw`
       place(main, ordered);
 
       changed.forEach(function (sec) { if (report.enhance) report.enhance(sec); });
+      renderStatus();
       if (report.nav) report.nav();
       restore(anchor);
 
@@ -256,12 +268,16 @@ const liveClientBody = String.raw`
         if (res.status === 404) {
           // The document was deleted; keep what is on screen and stop.
           state.status = "done";
+          renderStatus();
+          report.nav();
         } else if (!res.ok) {
           throw new Error("live " + res.status);
         } else {
           var data = await res.json();
           failures = 0;
           var resync = false;
+          state.status = data.status;
+          if (data.updatedAt) state.updatedAt = data.updatedAt;
           if (Array.isArray(data.sections)) {
             try {
               resync = apply(data);
@@ -270,9 +286,6 @@ const liveClientBody = String.raw`
             }
           }
           state.version = resync ? 0 : data.version;
-          state.status = data.status;
-          if (data.updatedAt) state.updatedAt = data.updatedAt;
-          renderStatus();
           if (typeof data.comments === "number" && report.comments) report.comments.sync(data.comments);
           if (resync) delay = 0;
         }

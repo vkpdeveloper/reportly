@@ -7,13 +7,14 @@ export const MAX_SECTIONS = 200;
 export const MAX_BLOCKS = 500;
 
 /** `html` undefined means "unchanged since load", which only happens for blocks that already existed. */
-export type WorkBlock = { key: string; html?: string };
+export type WorkBlock = { key: string; html?: string; mdx?: string };
 
 /** `nav` / `html` undefined means unchanged. `touched` means the section's rev must move to the new version. */
 export type WorkSection = {
   key: string;
   nav?: string | null;
   html?: string;
+  mdx?: string;
   blocks: WorkBlock[];
   touched: boolean;
 };
@@ -88,7 +89,8 @@ export function applyOp(state: WorkState, op: Op) {
     case "section": {
       let section = state.sections.find((s) => s.key === op.key);
       if (!section) {
-        if (state.sections.length >= MAX_SECTIONS) throw new ApiError(413, `a document holds at most ${MAX_SECTIONS} sections`);
+        if (state.sections.length >= MAX_SECTIONS)
+          throw new ApiError(413, `a document holds at most ${MAX_SECTIONS} sections`);
         // A new section (including one re-added after removal) writes every field.
         section = { key: op.key, nav: null, html: "", blocks: [], touched: true };
       }
@@ -98,13 +100,15 @@ export function applyOp(state: WorkState, op: Op) {
       }
       if (op.html !== undefined) {
         section.html = op.html;
+        if (op.mdx === undefined) delete section.mdx;
+        else section.mdx = op.mdx;
         section.touched = true;
       }
       if (op.blocks !== undefined) {
         if (new Set(op.blocks.map((b) => b.key)).size !== op.blocks.length) {
           throw new ApiError(400, `duplicate block keys in section ${op.key}`);
         }
-        section.blocks = op.blocks.map((b) => ({ key: b.key, html: b.html }));
+        section.blocks = op.blocks.map((block) => ({ ...block }));
         section.touched = true;
       }
       state.sections = place(state.sections, section, op, "section");
@@ -129,6 +133,7 @@ export function applyOp(state: WorkState, op: Op) {
       }
       const block = existing ?? { key };
       block.html = op.html;
+      block.mdx = op.mdx;
       section.blocks = place(section.blocks, block, op, "block");
       section.touched = true;
       return;

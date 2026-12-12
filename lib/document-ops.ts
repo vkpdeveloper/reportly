@@ -3,6 +3,8 @@
 import { z } from "zod";
 import { ApiError } from "./api-response";
 import { db } from "./db";
+import { renderMdx } from "./mdx";
+import { reportTypes } from "./types";
 import { newDocumentId } from "./ids";
 import { applyOp, initialState, MAX_BLOCKS, MAX_SECTIONS, type WorkState } from "./positions";
 
@@ -21,23 +23,48 @@ const title = z.string().trim().min(1).max(200);
 const project = z.string().trim().min(1).max(100);
 const status = z.enum(["live", "done"]);
 const nav = z.string().max(200).nullable();
-const blocks = z.array(z.strictObject({ key, html })).max(MAX_BLOCKS);
+const content = { html: html.optional(), mdx: html.optional() };
+
+function compile<T extends { html?: string; mdx?: string }>(input: T) {
+  if (input.mdx === undefined) return input;
+  if (input.html !== undefined) throw new ApiError(400, "provide either mdx or html");
+  let rendered: string;
+  try {
+    rendered = renderMdx(input.mdx);
+  } catch (error) {
+    throw new ApiError(400, error instanceof Error ? error.message : "invalid MDX");
+  }
+  if (!fitsHtmlLimit(rendered)) throw new ApiError(413, "rendered MDX is larger than 1 MB");
+  return { ...input, html: rendered };
+}
+
+function compileBlock<T extends { html?: string; mdx?: string }>(input: T) {
+  const block = compile(input);
+  if (block.html === undefined) throw new ApiError(400, "block needs mdx or html");
+  return { ...block, html: block.html };
+}
+
+const blocks = z.array(z.strictObject({ key, ...content }).transform(compileBlock)).max(MAX_BLOCKS);
 const placement = { before: key.optional(), after: key.optional() };
 
 const metaFields = { title: title.optional(), project: project.optional(), status: status.optional() };
 
 export const opSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("meta"), ...metaFields }),
-  z.strictObject({
-    op: z.literal("section"),
-    key,
-    nav: nav.optional(),
-    html: html.optional(),
-    blocks: blocks.optional(),
-    ...placement,
-  }),
+  z
+    .strictObject({
+      op: z.literal("section"),
+      key,
+      nav: nav.optional(),
+      ...content,
+      blocks: blocks.optional(),
+      ...placement,
+    })
+    .transform(compile),
   z.strictObject({ op: z.literal("remove_section"), key }),
-  z.strictObject({ op: z.literal("block"), section: key, key: key.optional(), html, ...placement }),
+  z
+    .strictObject({ op: z.literal("block"), section: key, key: key.optional(), ...content, ...placement })
+    .transform(compileBlock),
   z.strictObject({ op: z.literal("remove_block"), section: key, key }),
   z.strictObject({ op: z.literal("order"), keys: z.array(key).max(MAX_SECTIONS) }),
 ]);
@@ -52,8 +79,9 @@ export const metaBodySchema = z
 export const createBodySchema = z.strictObject({
   title,
   project,
+  type: z.enum(reportTypes).default("findings"),
   sections: z
-    .array(z.strictObject({ key, nav: nav.optional(), html: html.optional(), blocks: blocks.optional() }))
+    .array(z.strictObject({ key, nav: nav.optional(), ...content, blocks: blocks.optional() }).transform(compile))
     .max(MAX_SECTIONS)
     .optional(),
 });
@@ -68,24 +96,33 @@ type Original = Map<string, { position: number; blocks: Map<string, number> }>;
 function buildWrites(docId: string, original: Original, state: WorkState, readVersion: number, rev: number) {
   const guard = "(SELECT version FROM documents WHERE id = ?) = ?";
   const stmt = (sql: string, ...params: (string | number | null)[]) =>
-    db().prepare(`${sql} AND ${guard}`).bind(...params, docId, readVersion);
+    db()
+      .prepare(`${sql} AND ${guard}`)
+      .bind(...params, docId, readVersion);
   const stmts: D1PreparedStatement[] = [];
 
   const finalKeys = new Set(state.sections.map((s) => s.key));
   const removed = [...original.keys()].filter((k) => !finalKeys.has(k));
   if (removed.length > 0) {
     // Blocks go with their section through ON DELETE CASCADE.
-    stmts.push(stmt("DELETE FROM sections WHERE doc_id = ? AND key IN (SELECT value FROM json_each(?))", docId, JSON.stringify(removed)));
+    stmts.push(
+      stmt(
+        "DELETE FROM sections WHERE doc_id = ? AND key IN (SELECT value FROM json_each(?))",
+        docId,
+        JSON.stringify(removed),
+      ),
+    );
   }
 
-  const insertBlock = (sectionKey: string, blockKey: string, position: number, blockHtml: string) =>
+  const insertBlock = (sectionKey: string, blockKey: string, position: number, blockHtml: string, mdx?: string) =>
     stmt(
-      "INSERT INTO blocks (doc_id, section_key, key, position, html) SELECT ?, ?, ?, ?, ? WHERE 1",
+      "INSERT INTO blocks (doc_id, section_key, key, position, html, mdx) SELECT ?, ?, ?, ?, ?, ? WHERE 1",
       docId,
       sectionKey,
       blockKey,
       position,
       blockHtml,
+      mdx ?? null,
     );
 
   let sectionsMoved = false;
@@ -94,16 +131,17 @@ function buildWrites(docId: string, original: Original, state: WorkState, readVe
     if (!orig) {
       stmts.push(
         stmt(
-          "INSERT INTO sections (doc_id, key, position, nav, html, rev) SELECT ?, ?, ?, ?, ?, ? WHERE 1",
+          "INSERT INTO sections (doc_id, key, position, nav, html, mdx, rev) SELECT ?, ?, ?, ?, ?, ?, ? WHERE 1",
           docId,
           section.key,
           position,
           section.nav ?? null,
           section.html ?? "",
+          section.mdx ?? null,
           rev,
         ),
       );
-      section.blocks.forEach((b, i) => stmts.push(insertBlock(section.key, b.key, i, b.html ?? "")));
+      section.blocks.forEach((b, i) => stmts.push(insertBlock(section.key, b.key, i, b.html ?? "", b.mdx)));
       return;
     }
 
@@ -111,7 +149,7 @@ function buildWrites(docId: string, original: Original, state: WorkState, readVe
     const updates: [column: string, value: string | number | null][] = [];
     if (section.touched) updates.push(["rev", rev]);
     if (section.nav !== undefined) updates.push(["nav", section.nav]);
-    if (section.html !== undefined) updates.push(["html", section.html]);
+    if (section.html !== undefined) updates.push(["html", section.html], ["mdx", section.mdx ?? null]);
     if (updates.length > 0) {
       const sets = updates.map(([column]) => `${column} = ?`).join(", ");
       const values = updates.map(([, value]) => value);
@@ -134,12 +172,21 @@ function buildWrites(docId: string, original: Original, state: WorkState, readVe
     section.blocks.forEach((b, i) => {
       const origPosition = orig.blocks.get(b.key);
       if (origPosition === undefined) {
-        stmts.push(insertBlock(section.key, b.key, i, b.html ?? ""));
+        stmts.push(insertBlock(section.key, b.key, i, b.html ?? "", b.mdx));
         return;
       }
       if (origPosition !== i) blocksMoved = true;
       if (b.html !== undefined) {
-        stmts.push(stmt("UPDATE blocks SET html = ? WHERE doc_id = ? AND section_key = ? AND key = ?", b.html, docId, section.key, b.key));
+        stmts.push(
+          stmt(
+            "UPDATE blocks SET html = ?, mdx = ? WHERE doc_id = ? AND section_key = ? AND key = ?",
+            b.html,
+            b.mdx ?? null,
+            docId,
+            section.key,
+            b.key,
+          ),
+        );
       }
     });
     if (blocksMoved) {
@@ -212,7 +259,14 @@ export async function applyOps(docId: string, userId: string, ops: Op[]) {
              title = COALESCE(?, title), project = COALESCE(?, project), status = COALESCE(?, status)
          WHERE id = ? AND version = ?`,
       )
-      .bind(Date.now(), state.meta.title ?? null, state.meta.project ?? null, state.meta.status ?? null, docId, snapshot.version);
+      .bind(
+        Date.now(),
+        state.meta.title ?? null,
+        state.meta.project ?? null,
+        state.meta.status ?? null,
+        docId,
+        snapshot.version,
+      );
     const results = await db().batch([...buildWrites(docId, snapshot.original, state, snapshot.version, version), bump]);
     if (results.at(-1)?.meta.changes === 1) return { version, keys: state.generatedKeys };
 
@@ -231,9 +285,9 @@ export async function createDocument(userId: string, input: z.output<typeof crea
   await db().batch([
     db()
       .prepare(
-        "INSERT INTO documents (id, user_id, project, title, status, version, created_at, updated_at) VALUES (?, ?, ?, ?, 'live', 1, ?, ?)",
+        "INSERT INTO documents (id, user_id, project, title, type, status, version, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'live', 1, ?, ?)",
       )
-      .bind(id, userId, input.project, input.title, now, now),
+      .bind(id, userId, input.project, input.title, input.type, now, now),
     ...buildWrites(id, new Map(), state, 1, 1),
   ]);
   return { id, version: 1 };

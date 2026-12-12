@@ -1,3 +1,6 @@
+export const reportTypes = ["findings", "comparison", "research", "plan", "status", "benchmark", "design"] as const;
+export type ReportType = (typeof reportTypes)[number];
+
 export type DocumentStatus = "live" | "done";
 
 export type DocumentRow = {
@@ -5,6 +8,7 @@ export type DocumentRow = {
   user_id: string;
   project: string;
   title: string;
+  type: ReportType;
   status: DocumentStatus;
   version: number;
   created_at: number;
@@ -17,6 +21,7 @@ export type SectionRow = {
   position: number;
   nav: string | null;
   html: string;
+  mdx: string | null;
   rev: number;
 };
 
@@ -26,14 +31,16 @@ export type BlockRow = {
   key: string;
   position: number;
   html: string;
+  mdx: string | null;
 };
 
-export type Block = { key: string; html: string };
+export type Block = { key: string; html: string; mdx?: string };
 
 export type Section = {
   key: string;
   nav: string | null;
   html: string;
+  mdx?: string;
   rev: number;
   blocks: Block[];
 };
@@ -43,6 +50,7 @@ export type FullDocument = {
   userId: string;
   project: string;
   title: string;
+  type: ReportType;
   status: DocumentStatus;
   version: number;
   createdAt: number;

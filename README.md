@@ -14,7 +14,7 @@ npx skills add vkpdeveloper/reportly --skill reportly -g
 
 Agents that write a full HTML report and upload it at the very end make you wait for everything: twenty UI recordings, a long research pass, a whole review. If the direction was wrong, you find out last. With Reportly the agent creates the document first and sends you the link straight away. Every finding, section, or video then appears as soon as it exists, while you watch the page fill in. Nobody needs to reload.
 
-Documents use one fixed, quiet, dark template: a numbered side nav, cards, tables, Chart.js charts, Mermaid flowcharts, current vs proposed sliders, image galleries, video, live checklists, activity logs, test results, diffs, code and terminal output. Agents write only the markup inside each section, and the CLI writes most of it for them from CSV, JSON, JUnit, patch files and source files.
+Reports use a dark reader with an optional contents menu, interactive charts, diagrams, comparisons, galleries, video, checklists, activity logs, tests, diffs and highlighted code. Write sections in Markdown with built-in React components. Existing HTML documents and CLI data commands still work.
 
 Readers see which sections are still pending and which changed since they looked, can comment on any heading or checklist item (the agent reads and answers those comments), and can save the document as a PDF in the browser.
 
@@ -96,17 +96,48 @@ Everything below belongs to your copy. The only value committed here is the orig
 - **Project names:** each document has a project, and the dashboard search filters by it. The skill tells agents to use the repo or product name in kebab-case (for example `medzimi`), so reports from one repo stay together. To pin a different name for a repo, say so in that repo's `AGENTS.md` or `CLAUDE.md`, for example `Reportly project: checkout-web`.
 - **Registration is open:** anyone who finds your server can sign up. Accounts only ever see their own documents.
 
+## Choosing a report type
+
+Set `--type` on `reportly create`, or send `type` to `POST /api/v1/docs`. It stays fixed for the life of the document. Existing documents and calls that omit it use `findings`. All types support the same blocks.
+
+| Type | When to use it | Layout |
+| --- | --- | --- |
+| `findings` | Review a change or audit a flow | Numbered observations with supporting evidence |
+| `comparison` | Choose between options | Side-by-side options and a wide table of criteria |
+| `research` | Explain interviews or a technical investigation | A narrower reading column with space for quotes and sources |
+| `plan` | Propose work or sequence a rollout | Numbered steps with checklists and diagrams |
+| `status` | Share ongoing work and blockers | Inline totals, a compact checklist and an activity log |
+| `benchmark` | Measure performance or compare runs | A row of metrics and wide charts interleaved with analysis |
+| `design` | Compare visual directions | Wide images, galleries, sliders and video with short captions |
+
+## Write a report in MDX
+
+Save a section as `hero.mdx`. Use standard Markdown, pipe tables, code fences and the [built-in components](skills/reportly/SKILL.md#writing-mdx). Props take quoted strings. Reportly parses this subset of MDX and renders React components on write. It accepts no imports, arbitrary JSX or expressions. The API returns the source as `mdx` alongside the rendered `html`.
+
+```mdx
+<Kicker>Benchmark · 12 Dec 2026</Kicker>
+
+# Checkout latency
+
+<Lead>Reusing delivery estimates brought every region below 500 ms.</Lead>
+
+<Metrics>
+  <Metric value="410 ms" label="Mumbai p95" />
+  <Metric value="18k" label="Requests" />
+</Metrics>
+```
+
+Use `--hero hero.mdx` at creation and `--file results.mdx` or `--mdx '## Results'` for later sections and blocks. The API accepts `{"key":"results","mdx":"## Results"}` in the `sections` array. Keep each section or block under 1 MB, including its rendered output. Files ending in `.md` also use MDX. HTML files, `--html` and stdin retain the original HTML behavior.
+
 ## Use it from an agent
 
-The skill tells the agent when to make a report, how to write each section, and how to push work as it goes. It ships a zero-dependency CLI (Node 18+ or Bun) that reads html from files, so nobody has to escape HTML into JSON by hand:
+The skill tells the agent when to make a report, how to write each section, and how to push work as it goes. It ships a zero-dependency CLI (Node 18+ or Bun) that reads sections directly from files. For example, to publish the benchmark above:
 
 ```sh
 R="node skills/reportly/scripts/reportly.mjs"
-$R create --title "Checkout flow review" --project medzimi --hero hero.html   # prints id and url
-$R section "$ID" flows --after answer --file flows.html
-$R video "$ID" flows rec-01 --file rec-01.mp4 --title "Coupon field hides the pay button"
+$R create --title "Checkout latency" --project medzimi --type benchmark --hero hero.mdx   # prints id and url
+$R section "$ID" perf --after answer --mdx '## Results by region'
 $R chart "$ID" perf --csv p95.csv --title "p95 fell under the target" --target 500
-$R check "$ID" progress record --state done
 $R comments "$ID"                                                             # what readers asked
 $R done "$ID"
 ```
