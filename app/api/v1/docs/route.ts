@@ -10,7 +10,7 @@ export function POST(req: Request) {
     const userId = await requireApiUser(req);
     const input = parse(createBodySchema, await readJsonObject(req));
     const { id, version } = await createDocument(userId, input);
-    return json({ id, url: documentUrl(req, id), version }, 201);
+    return json({ id, url: documentUrl(req, id), type: input.type, version }, 201);
   });
 }
 

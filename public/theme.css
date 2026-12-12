@@ -1,0 +1,52 @@
+/* Shared by the dashboard and the sandboxed document reader. */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/fonts/hanken-grotesk.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Code Pro";
+  src: url("/fonts/source-code-pro.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --page-width: 1248px;
+  --reading-width: clamp(680px, 65vw, 884px);
+  --sans: "Hanken Grotesk", system-ui, sans-serif;
+  --serif: "Source Serif 4", Georgia, serif;
+  --mono: "Source Code Pro", ui-monospace, monospace;
+  --bg: #171615;
+  --panel: #201f1d;
+  --panel-2: #2c2a27;
+  --line: #393633;
+  --line-2: #57524b;
+  --ink: #faf6ef;
+  --read: #ded9d1;
+  --dim: #bbb5ac;
+  --faint: #a49d94;
+  --calm: #ffb184;
+  --calm-bg: #39291f;
+  --ok: #adcf97;
+  --ok-bg: #263222;
+  --warn: #f4d081;
+  --warn-bg: #362e20;
+  --no: #ffa19a;
+  --no-bg: #402524;
+}
+
+/* Grow rem-based type and spacing together on wide displays. */
+@media screen and (min-width: 1024px) {
+  :root {
+    font-size: clamp(100%, 1.3vw, 112.5%);
+  }
+}

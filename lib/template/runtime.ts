@@ -1,22 +1,20 @@
 // The template's `window.report` chart runtime, loaded in <head> so section
-// scripts can call report.chart(...) while the page parses. Same theming as the
-// html-communication template; it additionally supports charts registered after
-// start and re-registration of a canvas id, both of which live updates need.
+// scripts can call report.chart(...) while the page parses. Live updates
+// can also register new charts or replace an existing canvas by id.
 export const reportRuntimeJs = String.raw`
   // Chart runtime. Documents call report.chart(canvasId, narrow => chartJsConfig).
   // It themes Chart.js to the page, fills in colours the author left out, and
   // rebuilds every chart when the 720px breakpoint changes.
   window.report = (function () {
-    var colors = {
-      calm: "#8fd4b6", warn: "#e8c27a", no: "#e89a9a",
-      ink: "#ededee", read: "#b9b9be", dim: "#85858c", faint: "#5a5a61",
-      line: "#232327", line2: "#2e2e33", panel: "#121214", panel2: "#18181b", bg: "#0b0b0c"
-    };
-    // Calm first, then grays. Warn and no carry meaning, so they come last;
-    // set them explicitly when a series means "limited" or "bad".
-    var series = [colors.calm, colors.read, colors.dim, colors.warn, colors.no];
-    var sans = "Figtree, system-ui, sans-serif";
-    var mono = "'IBM Plex Mono', ui-monospace, monospace";
+    var colors = {};
+    var css = getComputedStyle(document.documentElement);
+    ["calm", "warn", "no", "ink", "read", "dim", "faint", "line", "line-2", "panel", "panel-2", "bg"].forEach(function (name) {
+      colors[name.replace("-", "")] = css.getPropertyValue("--" + name).trim();
+    });
+    // Keep warning and failure colours last in the default series order.
+    var series = [colors.calm, "#a9b8ed", "#adcf97", colors.warn, colors.no];
+    var sans = "Hanken Grotesk, system-ui, sans-serif";
+    var mono = "'Source Code Pro', ui-monospace, monospace";
     var narrowQuery = window.matchMedia("(max-width: 720px)");
     var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     var cartesian = { line: true, bar: true, scatter: true, bubble: true };
@@ -70,7 +68,7 @@ export const reportRuntimeJs = String.raw`
       D.elements.arc.hoverOffset = 6;
       D.scale.grid.color = colors.line;
       D.scale.ticks.color = colors.dim;
-      D.scale.ticks.font = { family: mono, size: 11 };
+      D.scale.ticks.font = function (ctx) { return { family: mono, size: ctx.chart.width >= 900 ? 13 : 11 }; };
       D.scale.title.color = colors.dim;
       D.scale.title.font = { family: sans, size: 12 };
       Chart.overrides.doughnut.cutout = "70%";
@@ -115,7 +113,9 @@ export const reportRuntimeJs = String.raw`
         if (k === cat && !points) {
           // Category labels are words: sans, brighter, no grid lines across them.
           if (s.grid.display === undefined) s.grid.display = false;
-          if (!s.ticks.font) s.ticks.font = { family: sans, size: narrow ? 12 : 13 };
+          if (!s.ticks.font) s.ticks.font = function (ctx) {
+            return { family: sans, size: narrow ? 12 : ctx.chart.width >= 900 ? 15 : 13 };
+          };
           if (!s.ticks.color) s.ticks.color = colors.read;
         }
       });
@@ -125,6 +125,52 @@ export const reportRuntimeJs = String.raw`
       // A destroyed chart has no canvas; destroying twice is a no-op.
       if (entry.chart && entry.chart.canvas) entry.chart.destroy();
       entry.chart = null;
+    }
+
+    // Pointer, touch and keyboard users can inspect the same values. Keep
+    // the readout outside the canvas so it remains available to screen readers.
+    function inspect(chart) {
+      var canvas = chart.canvas;
+      var output = canvas.parentNode.nextElementSibling;
+      if (!output || !output.classList.contains("chart-readout")) {
+        output = document.createElement("output");
+        output.className = "chart-readout";
+        canvas.parentNode.after(output);
+      }
+      var rows = chart.data.datasets;
+      var count = rows.reduce(function (n, row) { return Math.max(n, row.data.length); }, 0);
+      if (!count) return;
+      var index = count - 1;
+      function show(i, highlight) {
+        index = i;
+        var values = [chart.data.labels?.[i]];
+        var active = [];
+        rows.forEach(function (row, k) {
+          var v = row.data[i];
+          if (v == null || !chart.isDatasetVisible(k)) return;
+          active.push({ datasetIndex: k, index: i });
+          if (typeof v === "object") v = Array.isArray(v) ? v.join(" to ") : v.x + ", " + v.y;
+          values.push((row.label ? row.label + " " : "") + v);
+        });
+        output.textContent = values.filter(Boolean).join("  ·  ");
+        if (highlight) {
+          chart.setActiveElements(active);
+          chart.update("none");
+        }
+      }
+      canvas.tabIndex = 0;
+      canvas.setAttribute("aria-description", "Use the left and right arrow keys to inspect data.");
+      canvas.onkeydown = function (event) {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        show((index + (event.key === "ArrowRight" ? 1 : -1) + count) % count, true);
+      };
+      canvas.onpointermove = canvas.onclick = function (event) {
+        var mode = chart.options.interaction.mode;
+        var points = chart.getElementsAtEventForMode(event, mode, { intersect: false, axis: chart.options.indexAxis }, false);
+        if (points.length) show(points[0].index, false);
+      };
+      show(index, false);
     }
 
     function render(entry) {
@@ -140,6 +186,7 @@ export const reportRuntimeJs = String.raw`
       var owner = Chart.getChart(canvas);
       if (owner) owner.destroy();
       entry.chart = new Chart(canvas, cfg);
+      inspect(entry.chart);
     }
 
     function start() {

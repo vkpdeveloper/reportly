@@ -16,7 +16,11 @@ export function ConfirmButton({ action, id, label, confirmLabel }: Props) {
 
   if (!asking) {
     return (
-      <button type="button" className="btn" onClick={() => setAsking(true)}>
+      <button
+        type="button"
+        className="btn border-transparent bg-transparent text-dim hover:text-no"
+        onClick={() => setAsking(true)}
+      >
         {label}
       </button>
     );

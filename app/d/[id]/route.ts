@@ -15,7 +15,15 @@ const headers = {
   "Referrer-Policy": "no-referrer",
 };
 
-const notFound = `<!doctype html><meta charset="utf-8"><title>Not found</title><body style="background:#0b0b0c;color:#b9b9be;font:16px system-ui,sans-serif;padding:48px">Document not found.</body>`;
+const notFound = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document not found · Reportly</title><link rel="stylesheet" href="/theme.css">
+<body style="background:var(--bg);color:var(--ink);font:16px var(--sans);margin:auto;padding:0 22px;max-width:var(--page-width)">
+<header style="padding:24px 0;border-bottom:1px solid var(--line)">
+<a href="/" style="display:inline-flex;align-items:center;gap:6px;color:inherit;font-size:21px;font-weight:700;text-decoration:none">
+<img src="/icon.svg" alt="" width="27" height="27">Reportly</a></header>
+<main style="max-width:var(--reading-width);margin:10vh auto">
+<h1 style="font-size:clamp(36px,5vw,3.25rem);letter-spacing:-.045em;line-height:1.1">Document not found</h1>
+<a href="/" style="color:var(--calm)">Return home</a></main></body>`;
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

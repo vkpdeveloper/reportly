@@ -9,7 +9,7 @@ export function NavLink({ href, children }: { href: string; children: React.Reac
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className="rounded-lg px-2.5 py-1.5 text-sm text-dim no-underline hover:bg-panel hover:text-ink aria-[current=page]:bg-panel aria-[current=page]:text-ink"
+      className="py-2 font-medium text-dim no-underline hover:text-ink aria-[current=page]:text-calm"
     >
       {children}
     </Link>
