@@ -184,6 +184,12 @@ function renderNode(node: RootContent): ReactNode {
       const first = node.children[0];
       if (node.children.length === 1 && (first.type === "image" || first.type === "mdxJsxTextElement"))
         return renderNode(first);
+      // Block components written one per line (`<Card ...>text</Card>`) parse as
+      // one paragraph of inline elements. A <p> around their <div>s would leave
+      // an empty paragraph behind once the browser parses it.
+      const jsx = node.children.filter((c) => c.type === "mdxJsxTextElement");
+      const onlyJsx = node.children.every((c) => c.type === "mdxJsxTextElement" || (c.type === "text" && !c.value.trim()));
+      if (onlyJsx && jsx.every((c) => c.name !== "Badge" && c.name !== "Swatch")) return children(jsx);
       return <p>{children(node.children)}</p>;
     case "strong":
       return <strong>{children(node.children)}</strong>;

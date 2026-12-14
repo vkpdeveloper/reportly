@@ -115,7 +115,7 @@ Set `--type` on `reportly create`, or send `type` to `POST /api/v1/docs`. It sta
 Save a section as `hero.mdx`. Use standard Markdown, pipe tables, code fences and the [built-in components](skills/reportly/SKILL.md#writing-mdx). Props take quoted strings. Reportly parses this subset of MDX and renders React components on write. It accepts no imports, arbitrary JSX or expressions. The API returns the source as `mdx` alongside the rendered `html`.
 
 ```mdx
-<Kicker>Benchmark · 12 Dec 2026</Kicker>
+<Kicker>Benchmark</Kicker>
 
 # Checkout latency
 

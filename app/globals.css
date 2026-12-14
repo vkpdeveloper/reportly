@@ -28,25 +28,26 @@
   body {
     background: var(--color-bg);
     color: var(--color-read);
-    font: 16px/1.6 var(--sans);
+    font: 17px/1.65 var(--sans);
     overflow-wrap: anywhere;
   }
   h1,
   h2,
   h3 {
     color: var(--color-ink);
-    font-weight: 650;
-    letter-spacing: -0.035em;
+    font-family: var(--serif);
+    font-weight: 400;
+    letter-spacing: -0.015em;
     line-height: 1.2;
   }
   a {
-    color: var(--color-ink);
+    color: var(--color-calm);
     text-decoration: underline;
-    text-decoration-color: var(--color-line-2);
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
   }
   a:hover {
-    text-decoration-color: var(--color-calm);
+    text-decoration-thickness: 2px;
   }
   :focus-visible {
     outline: 2px solid var(--color-calm);
@@ -60,12 +61,12 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    font: 600 0.95rem/1.2 var(--sans);
+    font: 500 0.95rem/1.2 var(--sans);
     color: var(--color-read);
     background: var(--color-panel);
     border: 1px solid var(--color-line-2);
-    border-radius: 6px;
-    padding: 8px 12px;
+    border-radius: 10px;
+    padding: 8px 14px;
     min-height: 44px;
     white-space: nowrap;
     cursor: pointer;
@@ -81,12 +82,13 @@
   }
   .btn-primary {
     color: var(--color-bg);
-    background: var(--color-calm);
-    border-color: var(--color-calm);
+    background: var(--color-ink);
+    border-color: var(--color-ink);
   }
   .btn-primary:hover {
     color: var(--color-bg);
-    border-color: var(--color-ink);
+    background: var(--color-read);
+    border-color: var(--color-read);
   }
   .btn-danger {
     color: var(--color-no);
@@ -104,9 +106,9 @@
     font: inherit;
     font-size: 1rem;
     color: var(--color-ink);
-    background: var(--color-panel);
+    background: var(--color-panel-2);
     border: 1px solid var(--color-line-2);
-    border-radius: 6px;
+    border-radius: 10px;
   }
   .field::placeholder {
     color: var(--color-faint);
@@ -121,7 +123,7 @@
   }
 
   .label {
-    font: 550 0.95rem var(--sans);
+    font: 500 0.95rem var(--sans);
     color: var(--color-read);
   }
 }

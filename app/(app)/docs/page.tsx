@@ -73,7 +73,7 @@ export default async function DocsPage({ searchParams }: PageProps<"/docs">) {
                       href={`/d/${doc.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[1.32rem] leading-tight font-semibold tracking-tight no-underline hover:text-calm sm:text-2xl"
+                      className="font-serif text-[1.32rem] leading-tight text-ink no-underline hover:text-calm sm:text-2xl"
                     >
                       {doc.title}
                     </a>

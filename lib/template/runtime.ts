@@ -12,7 +12,7 @@ export const reportRuntimeJs = String.raw`
       colors[name.replace("-", "")] = css.getPropertyValue("--" + name).trim();
     });
     // Keep warning and failure colours last in the default series order.
-    var series = [colors.calm, "#a9b8ed", "#adcf97", colors.warn, colors.no];
+    var series = [colors.calm, "#f0b37e", "#8fcf9a", colors.warn, colors.no];
     var sans = "Hanken Grotesk, system-ui, sans-serif";
     var mono = "'Source Code Pro', ui-monospace, monospace";
     var narrowQuery = window.matchMedia("(max-width: 720px)");

@@ -63,3 +63,10 @@ test("author code and ambiguous writes are rejected", () => {
   assert.throws(() => opSchema.parse({ op: "section", key: "a", mdx: "# Hi", html: "<p>Hi</p>" }));
   assert.throws(() => opSchema.parse({ op: "block", section: "a" }));
 });
+
+test("one-line cards are not wrapped in a paragraph, inline badges are", () => {
+  const cards = renderMdx('<Cards>\n  <Card title="A" item="a">One.</Card>\n  <Card title="B" item="b">Two.</Card>\n</Cards>');
+  assert.match(cards, /^<div class="cards"><div class="card" data-item="a">/);
+  assert.doesNotMatch(cards, /<p>/);
+  assert.match(renderMdx("<Badge>Ready</Badge> <Badge tone=\"no\">Blocked</Badge>"), /^<p><span class="pill ok">Ready<\/span> <span/);
+});

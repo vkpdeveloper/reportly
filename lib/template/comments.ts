@@ -1,24 +1,45 @@
-// Reader comments, Notion style: a small button shows on hover next to each
-// section heading and on each element with data-item (checklist entries,
-// cards). It opens a popover with the thread and a form. Counts stay on screen.
+// Reader comments as a chat. The composer pinned at the bottom of the page
+// posts to the whole report, which is the first section's thread. A small
+// button on each section heading and each element with data-item opens the
+// same chat on that spot instead. Counts stay on the buttons.
 // Reads report.state from the live client and hooks into report.enhance, so
 // sections that arrive later get buttons too. No <form>: the page's CSP sandbox
 // leaves out allow-forms, which blocks submission before the submit event fires.
 export const commentsJs = String.raw`
   (function () {
     var state = report.state;
-    if (!state) return;
+    var dock = document.querySelector(".dock");
+    var ask = dock.querySelector(".ask");
+    if (!state || !ask) return;
     var url = state.liveUrl + "/comments";
     var KEY = /^[a-z0-9][a-z0-9-]{0,63}$/;
     var comments = state.comments.slice();
     var known = comments.length;
-    var name = "";
-    try { name = localStorage.getItem("reportly-name") || ""; } catch (e) {}
     var ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3 2.75h10c.7 0 1.25.55 1.25 1.25v6c0 .7-.55 1.25-1.25 1.25H7.5L4.25 13.5v-2.25H3c-.7 0-1.25-.55-1.25-1.25V4c0-.7.55-1.25 1.25-1.25z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
 
+    var chat = ask.querySelector(".chat");
+    var label = chat.querySelector(".chat-head b");
+    var who = chat.querySelector(".chat-head input");
+    var list = chat.querySelector(".chat-list");
+    var err = chat.querySelector(".cmt-err");
+    var text = ask.querySelector(".composer textarea");
+    var send = ask.querySelector(".send");
+    try { who.value = localStorage.getItem("reportly-name") || ""; } catch (e) {}
+
+    // The thread the composer posts to. null means the whole report.
+    var spot = null;
+    var anchor = null;
+    function firstSection() {
+      var sec = document.querySelector("main > section[id]");
+      return sec && KEY.test(sec.id) ? sec.id : null;
+    }
+    function target() {
+      return spot || { section: firstSection(), item: null };
+    }
     function thread(section, item) {
       return comments.filter(function (c) { return c.section === section && (c.item || null) === (item || null); });
     }
+
     function update(btn) {
       var n = thread(btn.dataset.section, btn.dataset.item).length;
       if (n) btn.dataset.count = n;
@@ -35,7 +56,7 @@ export const commentsJs = String.raw`
       btn.innerHTML = ICON;
       btn.addEventListener("click", function (e) {
         e.stopPropagation();
-        if (pop && pop.anchor === btn && !pop.hidden) close();
+        if (anchor === btn && !chat.hidden) close();
         else open(btn);
       });
       el.append(btn);
@@ -63,49 +84,41 @@ export const commentsJs = String.raw`
       if (s < 86400) return Math.floor(s / 3600) + " h ago";
       return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     }
-
-    var pop = null;
-    function build() {
-      pop = document.createElement("div");
-      pop.className = "cmt-pop";
-      pop.setAttribute("role", "dialog");
-      pop.setAttribute("aria-label", "Comments");
-      pop.hidden = true;
-      pop.innerHTML = '<div class="cmt-list"></div>' +
-        '<div class="cmt-form"><textarea rows="3" maxlength="2000" placeholder="Add a comment" aria-label="Comment"></textarea>' +
-        '<div class="row"><input maxlength="60" placeholder="Your name" aria-label="Your name"><button type="button" class="btn">Comment</button></div>' +
-        '<p class="cmt-err" hidden></p></div>';
-      document.body.append(pop);
-      var text = pop.querySelector("textarea");
-      var who = pop.querySelector("input");
-      who.value = name;
-      text.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) post(text, who);
-      });
-      who.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") post(text, who);
-      });
-      pop.querySelector(".row .btn").addEventListener("click", function () { post(text, who); });
-      pop.addEventListener("click", function (e) { e.stopPropagation(); });
-      document.addEventListener("click", function () { if (!pop.hidden) close(); });
-      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !pop.hidden) close(); });
-      window.addEventListener("resize", function () { if (!pop.hidden) position(); });
+    // What the reader is talking about: the item's title, the section's
+    // contents label or heading, or the report itself for the first section.
+    function spotName(t) {
+      var sec = document.getElementById(t.section);
+      if (!sec || (!t.item && t.section === firstSection())) return "This report";
+      if (t.item) {
+        var el = sec.querySelector('[data-item="' + t.item + '"]');
+        var h = el && el.querySelector("h3, strong");
+        if (h) return h.textContent.trim();
+      }
+      var h2 = sec.querySelector(":scope > h2");
+      return sec.dataset.nav || (h2 ? h2.textContent.trim() : t.section);
     }
-    function renderThread() {
-      var list = pop.querySelector(".cmt-list");
+
+    function render() {
+      var t = target();
+      label.textContent = spotName(t);
       list.textContent = "";
-      var items = thread(pop.anchor.dataset.section, pop.anchor.dataset.item);
-      list.hidden = !items.length;
+      var items = t.section ? thread(t.section, t.item) : [];
+      if (!items.length) {
+        var empty = document.createElement("p");
+        empty.className = "chat-empty";
+        empty.textContent = "No comments yet";
+        list.append(empty);
+      }
       items.forEach(function (c) {
         var row = document.createElement("div");
-        row.className = "c" + (c.fromAgent ? " agent" : "");
+        row.className = "msg " + (c.fromAgent ? "agent" : "me");
         var head = document.createElement("div");
         head.className = "who";
         var b = document.createElement("b");
         b.textContent = c.author;
-        var t = document.createElement("time");
-        t.textContent = ago(c.createdAt);
-        head.append(b, t);
+        var time = document.createElement("time");
+        time.textContent = ago(c.createdAt);
+        head.append(b, time);
         var p = document.createElement("p");
         p.textContent = c.body;
         row.append(head, p);
@@ -113,37 +126,60 @@ export const commentsJs = String.raw`
       });
       list.scrollTop = list.scrollHeight;
     }
-    function position() {
-      var r = pop.anchor.getBoundingClientRect();
-      var w = pop.offsetWidth;
-      var left = Math.min(Math.max(16, r.right - w), document.documentElement.clientWidth - w - 16);
-      pop.style.left = left + window.scrollX + "px";
-      pop.style.top = r.bottom + window.scrollY + 6 + "px";
-    }
     function open(btn) {
-      if (!pop) build();
-      pop.anchor = btn;
-      pop.hidden = false;
-      pop.querySelector(".cmt-err").hidden = true;
-      renderThread();
-      position();
-      pop.querySelector("textarea").focus({ preventScroll: true });
+      if (anchor) anchor.removeAttribute("aria-expanded");
+      anchor = btn || null;
+      spot = btn ? { section: btn.dataset.section, item: btn.dataset.item || null } : null;
+      if (anchor) anchor.setAttribute("aria-expanded", "true");
+      chat.hidden = false;
+      err.hidden = true;
+      render();
+      if (btn) text.focus({ preventScroll: true });
     }
     function close() {
-      pop.hidden = true;
-      if (pop.anchor && pop.anchor.isConnected) pop.anchor.focus({ preventScroll: true });
+      chat.hidden = true;
+      var back = anchor;
+      if (anchor) anchor.removeAttribute("aria-expanded");
+      // A draft keeps its thread, so sending it later still goes where it was written.
+      if (!text.value.trim()) {
+        anchor = null;
+        spot = null;
+      }
+      if (back && back.isConnected) back.focus({ preventScroll: true });
     }
+
+    // Grows with the text up to the CSS max-height, then scrolls.
+    function fit() {
+      text.style.height = "";
+      text.style.height = Math.min(text.scrollHeight, 160) + "px";
+      send.disabled = !text.value.trim() || posting;
+      // main reserves this much room at the bottom so the grown composer never covers the end of the report.
+      document.body.style.setProperty("--dock", dock.offsetHeight + "px");
+    }
+    text.addEventListener("input", fit);
+    text.addEventListener("focus", function () { if (chat.hidden) open(anchor); });
+    text.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        post();
+      }
+    });
+    send.addEventListener("click", post);
+    chat.querySelector(".chat-x").addEventListener("click", close);
+    ask.addEventListener("click", function (e) { e.stopPropagation(); });
+    document.addEventListener("click", function () { if (!chat.hidden) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !chat.hidden) close(); });
+
     var posting = false;
-    async function post(text, who) {
-      if (posting) return;
-      var err = pop.querySelector(".cmt-err");
-      var btn = pop.anchor;
-      var body = { section: btn.dataset.section, item: btn.dataset.item || null, author: who.value.trim(), body: text.value.trim() };
-      if (!body.body) return text.focus();
+    async function post() {
+      var t = target();
+      var body = { section: t.section, item: t.item, author: who.value.trim(), body: text.value.trim() };
+      if (posting || !body.body || !body.section) return;
       posting = true;
-      name = body.author;
-      try { localStorage.setItem("reportly-name", name); } catch (e) {}
+      fit();
+      try { localStorage.setItem("reportly-name", body.author); } catch (e) {}
       err.hidden = true;
+      if (chat.hidden) open(anchor);
       try {
         var res = await fetch(url, { method: "POST", credentials: "omit", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
         var data = await res.json();
@@ -152,12 +188,13 @@ export const commentsJs = String.raw`
         known += 1;
         text.value = "";
         refreshButtons();
-        renderThread();
+        render();
       } catch (e) {
         err.textContent = e.message || "Could not post the comment";
         err.hidden = false;
       } finally {
         posting = false;
+        fit();
       }
     }
 
@@ -173,7 +210,7 @@ export const commentsJs = String.raw`
             comments = (await res.json()).comments;
             known = comments.length;
             refreshButtons();
-            if (pop && !pop.hidden) renderThread();
+            if (!chat.hidden) render();
           }
         } catch (e) {
         } finally {

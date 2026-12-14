@@ -57,12 +57,25 @@ function previewMeta(doc: FullDocument) {
   ].join("\n");
 }
 
+const svg = (size: number, body: string) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+const icons = {
+  list: svg(20, '<path d="M7.5 5h9M7.5 10h9M7.5 15h9"/><circle cx="3.75" cy="5" r=".6" fill="currentColor"/><circle cx="3.75" cy="10" r=".6" fill="currentColor"/><circle cx="3.75" cy="15" r=".6" fill="currentColor"/>'),
+  chevron: `<svg class="chev" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  download: svg(20, '<path d="M10 3v9.5M6 8.5l4 4 4-4M3.5 13.5v2a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2"/>'),
+  send: svg(18, '<path d="M10 16V4M5 9l5-5 5 5" stroke-width="1.8"/>'),
+  close: svg(16, '<path d="m5 5 10 10M15 5 5 15"/>'),
+};
+
 export function renderDocumentPage(doc: FullDocument, opts: { liveUrl: string; comments: Comment[] }): string {
   const title = escapeHtml(doc.title);
   const live = liveClientJs({
     id: doc.id,
     version: doc.version,
     status: doc.status,
+    project: doc.project,
+    createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
     liveUrl: opts.liveUrl,
     comments: opts.comments,
@@ -83,24 +96,40 @@ ${previewMeta(doc)}
 <body data-type="${doc.type}">
 <header class="mast">
   <div class="bar">
-    <a class="wordmark" href="/"><img src="/icon.svg" alt="" width="27" height="27">Reportly</a>
-    <span class="project">${escapeHtml(doc.project)}</span>
+    <a class="wordmark" href="/"><img src="/icon.svg" alt="" width="22" height="22">Reportly</a>
     <div class="status" data-status="${doc.status}">
       <span class="when"></span>
       <span class="state" role="status">${doc.status === "done" ? "Done" : "Writing"}</span>
     </div>
-    <button type="button" class="contents" aria-expanded="false" aria-controls="outline">Contents <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-    <nav class="side" id="outline" aria-label="Sections">
-      <a class="brand" href="#top">${title}</a>
-      <ol></ol>
-    </nav>
-    <button type="button" class="pdf" aria-label="Download as PDF"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.4" fill="none"><path d="M8 1v9M4 6l4 4 4-4M2 11v3h12v-3"/></svg> PDF</button>
   </div>
 </header>
 <div class="shell">
 <main id="top">
 ${renderSections(doc)}
 </main>
+</div>
+<div class="dock">
+  <nav class="side" id="outline" aria-label="Sections">
+    <a class="brand" href="#top">${title}</a>
+    <ol></ol>
+  </nav>
+  <div class="tools" role="toolbar" aria-label="Report">
+    <button type="button" class="contents" aria-expanded="false" aria-controls="outline" aria-label="Contents" title="Contents">${icons.list}${icons.chevron}</button>
+    <button type="button" class="pdf" aria-label="Download as PDF" title="Download as PDF">${icons.download}</button>
+  </div>
+  <div class="ask-band">
+    <div class="ask">
+      <div class="chat" role="dialog" aria-label="Comments" hidden>
+        <div class="chat-head"><b></b><input maxlength="60" placeholder="Your name" aria-label="Your name"><button type="button" class="chat-x" aria-label="Close">${icons.close}</button></div>
+        <div class="chat-list"></div>
+        <p class="cmt-err" role="alert" hidden></p>
+      </div>
+      <div class="composer">
+        <textarea rows="1" maxlength="2000" placeholder="Ask for a change" aria-label="Ask for a change"></textarea>
+        <button type="button" class="send" aria-label="Send" disabled>${icons.send}</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>${live}</script>

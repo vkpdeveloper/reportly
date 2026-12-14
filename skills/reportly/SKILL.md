@@ -238,7 +238,7 @@ The MDX Chart component generates unique canvas ids. For legacy HTML, chart canv
 
 ## Comments
 
-Anyone with the link can comment on a section heading or on any element with `data-item` (checklist items get one automatically). Nothing notifies you, so check:
+Anyone with the link can comment on a section heading or on any element with `data-item` (checklist items get one automatically). The "Ask for a change" box at the bottom of the page posts to the thread the reader opened from a heading or item. With no thread open it posts to the first section with no item, so treat those comments as requests about the whole report. Nothing notifies you, so check:
 
 - after each section you push, while the document is live,
 - before `done`,
@@ -280,7 +280,7 @@ Write one section or block at a time. Use `.mdx` or `.md` files for `--hero` and
 
 Use the [hero example](assets/hero.mdx) for section `answer`. Start every other section with one short `##` heading. Make the finding clear in the heading, then show the evidence. Keep the nav label short. Avoid em dashes, custom styles and animations.
 
-Use Markdown paragraphs, emphasis, links, lists, quotes and pipe tables. For a numeric column, use `---:` in the separator row. Put images on their own lines with alt text and an optional caption, e.g. `![Selected delivery date](MEDIA_URL "The fee stays visible")`. Upload files through Reportly first.
+Use Markdown paragraphs, emphasis, links, lists, quotes and pipe tables. Start list items with a bold lead-in when they summarise a point (`- **Smarter settle:** waits drop to 530 ms.`). When you cite pages, end with a `## Sources` section listing the links. For a numeric column, use `---:` in the separator row. Put images on their own lines with alt text and an optional caption, e.g. `![Selected delivery date](MEDIA_URL "The fee stays visible")`. Upload files through Reportly first.
 
 ### Components
 
@@ -288,9 +288,9 @@ Put each block component on its own line. Leave a blank line around Markdown ins
 
 | Need | Example |
 | --- | --- |
-| Opening | `<Kicker>Research · 12 Dec</Kicker>`, `# Title`, `<Lead>One short verdict.</Lead>` |
+| Opening | `<Kicker>Research</Kicker>`, `# Title`, `<Lead>One short verdict.</Lead>` (the page shows the date and project under the title) |
 | Key numbers | One or more `<Metric value="410 ms" label="p95" />` inside `<Metrics>` |
-| Decision or risk | `<Callout tone="warn">Check the sample size.</Callout>` (omit tone for apricot, use `no` for red) |
+| Decision or risk | `<Callout tone="warn">Check the sample size.</Callout>` (omit tone for blue, use `no` for red) |
 | Status | `<Badge tone="ok">Ready</Badge>` (also `mid` and `no`) |
 | Findings | `<Card title="Saved cards" item="saved">One tap pays.</Card>` inside `<Cards>` |
 | Layout | Two blocks inside `<Columns>`, stacked on phones |

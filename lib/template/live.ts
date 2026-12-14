@@ -5,6 +5,8 @@ export type LiveState = {
   id: string;
   version: number;
   status: DocumentStatus;
+  project: string;
+  createdAt: number;
   updatedAt: number;
   liveUrl: string;
   comments: Comment[];
@@ -16,8 +18,8 @@ export type LiveState = {
  * top-level markup before the runtime enhances it, so an updated section keeps
  * the nodes that did not change (a playing video, a drawn chart) and only new
  * nodes are inserted.
- * It also keeps the status chip current and shares its state as report.state,
- * which the comments script reads.
+ * It also keeps the status chip and the byline under the title current, and
+ * shares its state as report.state, which the comments script reads.
  */
 export function liveClientJs(state: LiveState): string {
   // "<" escaped so the JSON can never close the surrounding <script>.
@@ -68,6 +70,28 @@ const liveClientBody = String.raw`
       chip.querySelector(".when").textContent = "Updated " + ago(state.updatedAt);
     }
     renderStatus();
+
+    // Date and project as pills under the hero's h1. Not part of the section
+    // markup, so it is put back after every update to the hero.
+    var CALENDAR = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>';
+    function byline() {
+      var h1 = main.querySelector(":scope > section:first-child > h1");
+      if (!h1 || (h1.nextElementSibling && h1.nextElementSibling.classList.contains("byline"))) return;
+      var row = document.createElement("div");
+      row.className = "byline";
+      var date = document.createElement("span");
+      date.innerHTML = CALENDAR;
+      date.append(new Date(state.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }));
+      var dot = document.createElement("span");
+      dot.className = "dot";
+      dot.setAttribute("aria-hidden", "true");
+      dot.textContent = "·";
+      var project = document.createElement("span");
+      project.textContent = state.project;
+      row.append(date, dot, project);
+      h1.after(row);
+    }
+    byline();
     // Only the text changes, every 15 s, so this costs nothing between ticks.
     setInterval(function () { chip.querySelector(".when").textContent = "Updated " + ago(state.updatedAt); }, 15000);
     var inert = document.implementation.createHTMLDocument("");
@@ -234,6 +258,7 @@ const liveClientBody = String.raw`
       place(main, ordered);
 
       changed.forEach(function (sec) { if (report.enhance) report.enhance(sec); });
+      byline();
       renderStatus();
       if (report.nav) report.nav();
       restore(anchor);
