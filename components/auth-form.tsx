@@ -16,7 +16,7 @@ export function AuthForm({ mode, action }: Props) {
 
   return (
     <main className="mx-auto w-full max-w-[calc(var(--page-width)+44px)] px-[22px] pb-16">
-      <Link href="/" className="flex min-h-[66px] items-center border-b border-line no-underline sm:min-h-[84px]">
+      <Link href="/" className="flex min-h-16 items-center no-underline">
         <Logo />
       </Link>
       <div className="mx-auto max-w-[clamp(380px,36vw,494px)] pt-14 sm:pt-[12vh]">

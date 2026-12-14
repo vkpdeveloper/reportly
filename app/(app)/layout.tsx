@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
       <header className="mx-auto max-w-[calc(var(--page-width)+44px)] px-[22px]">
-        <div className="flex min-h-[84px] flex-wrap items-center gap-x-6 border-b border-line py-3 sm:flex-nowrap">
+        <div className="flex min-h-16 flex-wrap items-center gap-x-6 border-b border-line py-3 sm:flex-nowrap">
           <Link href="/docs" className="flex no-underline sm:mr-4">
             <Logo />
           </Link>

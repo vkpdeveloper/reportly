@@ -17,8 +17,8 @@ export function ReportTypeGuide() {
       <dl className="mt-6 grid gap-y-5">
         {reportTypes.map((type) => (
           <div key={type} className="grid gap-1 sm:grid-cols-[8rem_1fr] sm:gap-4">
-            <dt className="text-lg font-semibold text-ink capitalize">{type}</dt>
-            <dd className="font-serif text-[1.08rem] leading-relaxed">{uses[type]}</dd>
+            <dt className="font-serif text-lg text-ink capitalize">{type}</dt>
+            <dd className="leading-relaxed">{uses[type]}</dd>
           </div>
         ))}
       </dl>
