@@ -238,7 +238,7 @@ The MDX Chart component generates unique canvas ids. For legacy HTML, chart canv
 
 ## Comments
 
-Anyone with the link can comment on a section heading or on any element with `data-item` (checklist items get one automatically). The "Ask for a change" box at the bottom of the page posts to the first section, so treat comments there as requests about the whole report. Nothing notifies you, so check:
+Anyone with the link can comment on a section heading or on any element with `data-item` (checklist items get one automatically). The "Ask for a change" box at the bottom of the page posts to the thread the reader opened from a heading or item. With no thread open it posts to the first section with no item, so treat those comments as requests about the whole report. Nothing notifies you, so check:
 
 - after each section you push, while the document is live,
 - before `done`,
