@@ -133,7 +133,7 @@ hr{border:none;border-top:1px solid var(--line);margin:2em 0}
 
 /* The outer column bounds wide figures, even when a scrollbar is present. */
 .shell{container-type:inline-size}
-main{--measure:var(--reading-width);padding:clamp(28px,5vw,4.5rem) 0 190px}
+main{--measure:var(--reading-width);padding:clamp(28px,5vw,4.5rem) 0 calc(var(--dock,140px) + 48px)}
 main>section{--wide:min(100cqi,clamp(820px,70vw,1040px))}
 main>section+section{margin-top:2.4em}
 section>:first-child{margin-top:0}
@@ -368,7 +368,6 @@ footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--line);font-si
   .bar{min-height:56px}
   nav ol a{padding-block:12px}
   .cmt{padding:6px}
-  main{padding-bottom:170px}
   main>section+section{margin-top:2em}
   .byline{font-size:14px}
   .grid-2{grid-template-columns:minmax(0,1fr)}

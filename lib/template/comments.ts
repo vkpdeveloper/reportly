@@ -8,7 +8,8 @@
 export const commentsJs = String.raw`
   (function () {
     var state = report.state;
-    var ask = document.querySelector(".dock .ask");
+    var dock = document.querySelector(".dock");
+    var ask = dock.querySelector(".ask");
     if (!state || !ask) return;
     var url = state.liveUrl + "/comments";
     var KEY = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -139,8 +140,11 @@ export const commentsJs = String.raw`
       chat.hidden = true;
       var back = anchor;
       if (anchor) anchor.removeAttribute("aria-expanded");
-      anchor = null;
-      spot = null;
+      // A draft keeps its thread, so sending it later still goes where it was written.
+      if (!text.value.trim()) {
+        anchor = null;
+        spot = null;
+      }
       if (back && back.isConnected) back.focus({ preventScroll: true });
     }
 
@@ -149,6 +153,8 @@ export const commentsJs = String.raw`
       text.style.height = "";
       text.style.height = Math.min(text.scrollHeight, 160) + "px";
       send.disabled = !text.value.trim() || posting;
+      // main reserves this much room at the bottom so the grown composer never covers the end of the report.
+      document.body.style.setProperty("--dock", dock.offsetHeight + "px");
     }
     text.addEventListener("input", fit);
     text.addEventListener("focus", function () { if (chat.hidden) open(anchor); });
