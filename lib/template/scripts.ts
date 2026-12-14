@@ -472,7 +472,7 @@ export const widgetsJs = String.raw`
       reopened = [];
       if (window.Chart) Object.values(Chart.instances).forEach(function (c) { c.resize(); });
     });
-    var pdf = document.querySelector(".mast .pdf");
+    var pdf = document.querySelector(".dock .pdf");
     if (pdf) pdf.addEventListener("click", function () { window.print(); });
 
     report.enhance(document);
