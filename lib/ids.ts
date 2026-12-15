@@ -38,6 +38,11 @@ export function newApiToken() {
   return `rpt_${randomString(40, BASE62)}`;
 }
 
+/** Lets the reader who posted a comment delete it. Only its SHA-256 is stored. */
+export function newCommentKey() {
+  return randomString(32, BASE62);
+}
+
 /** Session cookie value. Only its SHA-256 is stored. */
 export function newSessionToken() {
   return randomString(48, BASE62);

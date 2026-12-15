@@ -29,6 +29,7 @@ export function POST(req: Request, ctx: Ctx) {
   return handle(async () => {
     const id = await requireOwnDoc(req, ctx);
     const input = parse(commentBodySchema, await readJsonObject(req));
-    return json({ comment: await addComment(id, input, true) }, 201);
+    const { comment } = await addComment(id, input, true);
+    return json({ comment }, 201);
   });
 }

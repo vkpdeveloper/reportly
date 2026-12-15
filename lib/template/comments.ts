@@ -3,7 +3,8 @@
 // highlighted in a colour picked from the author's name. The box pinned at the
 // bottom of the page posts to the whole report, which is the first section.
 // Every comment shows in one chat panel, and clicking a highlight opens it at
-// that comment.
+// that comment. Readers can delete their own comments: posting returns a key,
+// kept in this browser, that the server asks for on delete.
 // Reads report.state from the live client and hooks into report.enhance, so
 // sections that arrive or change later are highlighted again. No <form>: the
 // page's CSP sandbox leaves out allow-forms, which blocks submission before the
@@ -37,6 +38,12 @@ export const commentsJs = String.raw`
     var name = "";
     try { name = localStorage.getItem("reportly-name") || ""; } catch (e) {}
     who.value = pickName.value = name;
+    // Delete keys for this browser's own comments, by comment id.
+    var keys = {};
+    try { keys = JSON.parse(localStorage.getItem("reportly-keys") || "{}") || {}; } catch (e) {}
+    function saveKeys() {
+      try { localStorage.setItem("reportly-keys", JSON.stringify(keys)); } catch (e) {}
+    }
     function setName(value) {
       name = value.trim();
       who.value = pickName.value = value;
@@ -142,6 +149,14 @@ export const commentsJs = String.raw`
         var time = document.createElement("time");
         time.textContent = ago(c.createdAt);
         head.append(b, time);
+        if (keys[c.id]) {
+          var del = document.createElement("button");
+          del.type = "button";
+          del.className = "del";
+          del.textContent = "Delete";
+          del.addEventListener("click", function () { remove(c, del); });
+          head.append(del);
+        }
         row.append(head);
         if (c.quote) {
           var q = document.createElement("blockquote");
@@ -197,7 +212,32 @@ export const commentsJs = String.raw`
       if (!res.ok) throw new Error(data.error || "Could not post the comment");
       comments.push(data.comment);
       known += 1;
+      if (data.deleteKey) {
+        keys[data.comment.id] = data.deleteKey;
+        saveKeys();
+      }
       return data.comment;
+    }
+    async function remove(c, button) {
+      button.disabled = true;
+      err.hidden = true;
+      try {
+        var res = await fetch(url + "/" + encodeURIComponent(c.id), { method: "DELETE", credentials: "omit", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: keys[c.id] }) });
+        // 404: already gone, or not this browser's key any more. Either way it is not ours to show a button for.
+        if (!res.ok && res.status !== 404) throw new Error((await res.json()).error || "Could not delete the comment");
+        if (res.ok) {
+          comments = comments.filter(function (x) { return x.id !== c.id; });
+          known -= 1;
+        }
+        delete keys[c.id];
+        saveKeys();
+        prune();
+        render();
+      } catch (e) {
+        button.disabled = false;
+        err.textContent = e.message || "Could not delete the comment";
+        err.hidden = false;
+      }
     }
 
     // The pinned composer: comments about the whole report.
