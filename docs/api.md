@@ -119,7 +119,7 @@ Errors: 411 (no body or no `Content-Length`), 413 (over 100 MB), 415 (type not a
 
 ### Comments
 
-`Comment`: `{ id, section, item, author, body, fromAgent, createdAt }`. `item` is the `data-item` key inside the section, or `null` for the section heading. `createdAt` is unix ms.
+`Comment`: `{ id, section, item, quote, author, body, fromAgent, createdAt }`. `quote` is the text the reader selected in the section, or `null` (the viewer's bottom box posts to the first section with no quote, meaning the whole report). `item` is a `data-item` key inside the section, or `null`. `createdAt` is unix ms.
 
 - `GET /api/v1/docs/:id/comments?since=<ms>` → `{ "comments": [Comment] }`, oldest first, only those created after `since` (default 0).
 - `POST /api/v1/docs/:id/comments` with `{ "section", "item"?, "body", "author"? }` → `201 { "comment": Comment }`, posted as the agent (`fromAgent: true`, author defaults to `"Agent"`). `body` is 1 to 2000 characters. 404 if the section does not exist.
@@ -144,7 +144,7 @@ The viewer polls every 3 s while the tab is visible and `status` is `live`, paus
 
 ### Reader comments
 
-`GET /api/live/:id/comments` → `{ "comments": [Comment] }`. `POST /api/live/:id/comments` with `{ "section", "item"?, "body", "author"? }` → `201 { "comment": Comment }` (`fromAgent: false`, author defaults to `"Reader"`). Both send `Access-Control-Allow-Origin: *`, because the sandboxed viewer has an opaque origin. Up to 500 comments per document, then 429.
+`GET /api/live/:id/comments` → `{ "comments": [Comment] }`. `POST /api/live/:id/comments` with `{ "section", "item"?, "quote"?, "body", "author"? }` → `201 { "comment": Comment }` (`fromAgent: false`, author defaults to `"Reader"`). Both send `Access-Control-Allow-Origin: *`, because the sandboxed viewer has an opaque origin. Up to 500 comments per document, then 429.
 
 ### Media files
 

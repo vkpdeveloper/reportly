@@ -1,4 +1,5 @@
-// Comments on a section, or on one item in it (an element with data-item).
+// Comments on a section, optionally on a passage the reader selected in it
+// (`quote`), or on one item in it (an element with data-item).
 // Readers post them from the viewer; agents read and answer them through the API.
 import { z } from "zod";
 import { ApiError } from "./api-response";
@@ -12,6 +13,7 @@ const key = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/, "must match ^[a-z0-9][
 export const commentBodySchema = z.strictObject({
   section: key,
   item: key.nullish(),
+  quote: z.string().trim().min(1).max(500).nullish(),
   author: z.string().trim().max(60).optional(),
   body: z.string().trim().min(1).max(2000),
 });
@@ -20,6 +22,7 @@ type CommentRow = {
   id: string;
   section: string;
   item: string | null;
+  quote: string | null;
   author: string;
   body: string;
   from_agent: number;
@@ -30,6 +33,7 @@ export type Comment = {
   id: string;
   section: string;
   item: string | null;
+  quote: string | null;
   author: string;
   body: string;
   fromAgent: boolean;
@@ -41,6 +45,7 @@ function toComment(row: CommentRow): Comment {
     id: row.id,
     section: row.section,
     item: row.item,
+    quote: row.quote,
     author: row.author,
     body: row.body,
     fromAgent: row.from_agent === 1,
@@ -70,14 +75,15 @@ export async function addComment(docId: string, input: z.output<typeof commentBo
     id: newId(),
     section: input.section,
     item: input.item ?? null,
+    quote: input.quote ?? null,
     author: input.author || (fromAgent ? "Agent" : "Reader"),
     body: input.body,
     fromAgent,
     createdAt: Date.now(),
   };
   await db()
-    .prepare("INSERT INTO comments (id, doc_id, section, item, author, body, from_agent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(comment.id, docId, comment.section, comment.item, comment.author, comment.body, fromAgent ? 1 : 0, comment.createdAt)
+    .prepare("INSERT INTO comments (id, doc_id, section, item, quote, author, body, from_agent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(comment.id, docId, comment.section, comment.item, comment.quote, comment.author, comment.body, fromAgent ? 1 : 0, comment.createdAt)
     .run();
   return comment;
 }
