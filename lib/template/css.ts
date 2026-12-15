@@ -42,10 +42,10 @@ h1+.byline+p:not(.lede){margin-top:0}
 /* Bottom dock: floating toolbar, then the pinned composer. */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;flex-direction:column;align-items:center;pointer-events:none;font-family:var(--sans)}
 .dock>*{pointer-events:auto}
-.tools{position:relative;display:flex;align-items:center;gap:2px;padding:4px;margin-bottom:12px;background:var(--bg);border:1px solid var(--line-2);border-radius:14px;box-shadow:0 8px 28px #000c}
-.tools button{display:flex;align-items:center;justify-content:center;gap:3px;height:38px;min-width:44px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--ink);cursor:pointer;font:inherit}
-.tools button:hover,.tools button[aria-expanded=true]{background:var(--panel-2)}
-.tools .chev{color:var(--dim)}
+.tools{position:relative;display:flex;align-items:center;padding:2px;margin-bottom:10px;background:var(--panel);border:1px solid var(--line-2);border-radius:10px;box-shadow:0 4px 18px #0009}
+.tools button{display:flex;align-items:center;justify-content:center;gap:2px;height:28px;min-width:30px;padding:0 7px;border:0;border-radius:7px;background:none;color:var(--dim);cursor:pointer;font:inherit}
+.tools button:hover,.tools button[aria-expanded=true]{background:var(--panel-2);color:var(--ink)}
+@media(pointer:coarse){.tools button{height:34px;min-width:38px}}
 .contents[aria-expanded=true] .chev{transform:rotate(180deg)}
 .ask-band{width:100%;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .ask{position:relative;max-width:760px;margin:auto}

@@ -61,9 +61,9 @@ const svg = (size: number, body: string) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 const icons = {
-  list: svg(20, '<path d="M7.5 5h9M7.5 10h9M7.5 15h9"/><circle cx="3.75" cy="5" r=".6" fill="currentColor"/><circle cx="3.75" cy="10" r=".6" fill="currentColor"/><circle cx="3.75" cy="15" r=".6" fill="currentColor"/>'),
-  chevron: `<svg class="chev" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  download: svg(20, '<path d="M10 3v9.5M6 8.5l4 4 4-4M3.5 13.5v2a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2"/>'),
+  list: svg(16, '<path d="M7.5 5h9M7.5 10h9M7.5 15h9"/><circle cx="3.75" cy="5" r=".6" fill="currentColor"/><circle cx="3.75" cy="10" r=".6" fill="currentColor"/><circle cx="3.75" cy="15" r=".6" fill="currentColor"/>'),
+  chevron: `<svg class="chev" width="10" height="10" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  download: svg(16, '<path d="M10 3v9.5M6 8.5l4 4 4-4M3.5 13.5v2a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-2"/>'),
   send: svg(18, '<path d="M10 16V4M5 9l5-5 5 5" stroke-width="1.8"/>'),
   close: svg(16, '<path d="m5 5 10 10M15 5 5 15"/>'),
 };
