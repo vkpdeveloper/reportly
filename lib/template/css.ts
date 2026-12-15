@@ -95,6 +95,8 @@ section[id]:empty::after{content:"Pending";margin-left:14px;font:500 14px var(--
 .msg .who b{font-weight:600;color:var(--dim)}
 .msg.agent .who b{color:var(--calm)}
 .msg.me .who b{color:var(--hl,var(--dim))}
+.msg .del{margin-left:auto;padding:0 0 0 10px;border:0;background:none;color:var(--faint);font:inherit;cursor:pointer}
+.msg .del:hover{color:var(--no)}
 .msg.focus{box-shadow:0 0 0 1px var(--hl,var(--line-2))}
 .msg blockquote{margin:0 0 6px;padding-left:10px;border-left:2px solid var(--hl,var(--line-2));color:var(--dim);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .msg p{margin:0;color:var(--read);white-space:pre-wrap;overflow-wrap:anywhere}

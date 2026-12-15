@@ -28,7 +28,7 @@ export function POST(req: Request, ctx: RouteContext<"/api/live/[id]/comments">)
     handle(async () => {
       const { id } = await ctx.params;
       const input = parse(commentBodySchema, await readJsonObject(req));
-      return json({ comment: await addComment(id, input, false) }, 201);
+      return json(await addComment(id, input, false), 201);
     }),
   );
 }

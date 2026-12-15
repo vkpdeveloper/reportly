@@ -4,7 +4,7 @@
 import { z } from "zod";
 import { ApiError } from "./api-response";
 import { db } from "./db";
-import { newId } from "./ids";
+import { newCommentKey, newId, sha256Hex } from "./ids";
 
 const MAX_COMMENTS_PER_DOC = 500;
 
@@ -62,7 +62,10 @@ export async function listComments(docId: string, since = 0) {
   return results.map(toComment);
 }
 
-/** The document must exist and have the section. Owner checks happen in the caller. */
+/**
+ * The document must exist and have the section. Owner checks happen in the caller.
+ * A reader's comment comes with a deleteKey, returned only here, that lets them delete it.
+ */
 export async function addComment(docId: string, input: z.output<typeof commentBodySchema>, fromAgent: boolean) {
   const [section, count] = await db().batch<{ n: number }>([
     db().prepare("SELECT 1 AS n FROM sections WHERE doc_id = ? AND key = ?").bind(docId, input.section),
@@ -81,9 +84,21 @@ export async function addComment(docId: string, input: z.output<typeof commentBo
     fromAgent,
     createdAt: Date.now(),
   };
+  const deleteKey = fromAgent ? null : newCommentKey();
   await db()
-    .prepare("INSERT INTO comments (id, doc_id, section, item, quote, author, body, from_agent, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(comment.id, docId, comment.section, comment.item, comment.quote, comment.author, comment.body, fromAgent ? 1 : 0, comment.createdAt)
+    .prepare("INSERT INTO comments (id, doc_id, section, item, quote, author, body, from_agent, created_at, delete_hash) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(comment.id, docId, comment.section, comment.item, comment.quote, comment.author, comment.body, fromAgent ? 1 : 0, comment.createdAt, deleteKey && (await sha256Hex(deleteKey)))
     .run();
-  return comment;
+  return { comment, deleteKey };
+}
+
+export const deleteKeySchema = z.strictObject({ key: z.string().min(1).max(100) });
+
+/** Deletes a reader's comment when the key matches the one handed out when it was posted. */
+export async function deleteOwnComment(docId: string, commentId: string, key: string) {
+  const result = await db()
+    .prepare("DELETE FROM comments WHERE id = ? AND doc_id = ? AND delete_hash = ?")
+    .bind(commentId, docId, await sha256Hex(key))
+    .run();
+  if (result.meta.changes === 0) throw new ApiError(404, "comment not found");
 }

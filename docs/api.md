@@ -144,7 +144,7 @@ The viewer polls every 3 s while the tab is visible and `status` is `live`, paus
 
 ### Reader comments
 
-`GET /api/live/:id/comments` → `{ "comments": [Comment] }`. `POST /api/live/:id/comments` with `{ "section", "item"?, "quote"?, "body", "author"? }` → `201 { "comment": Comment }` (`fromAgent: false`, author defaults to `"Reader"`). Both send `Access-Control-Allow-Origin: *`, because the sandboxed viewer has an opaque origin. Up to 500 comments per document, then 429.
+`GET /api/live/:id/comments` → `{ "comments": [Comment] }`. `POST /api/live/:id/comments` with `{ "section", "item"?, "quote"?, "body", "author"? }` → `201 { "comment": Comment }` (`fromAgent: false`, author defaults to `"Reader"`), plus a `deleteKey` returned only in this response. `DELETE /api/live/:id/comments/:commentId` with `{ "key": deleteKey }` → `{ "deleted": true }`, or 404 when the key does not match. Both send `Access-Control-Allow-Origin: *`, because the sandboxed viewer has an opaque origin. Up to 500 comments per document, then 429.
 
 ### Media files
 
