@@ -67,7 +67,7 @@ Blocks from data (each adds a block; --print writes the html to stdout instead)
   code ID SECTION [KEY] --src PATH[:FROM[-TO]] [--mark 12-14] [--title T] [--sub S]
   tests ID SECTION [KEY] --junit F | --json F [--title T] [--sub S]
 
-Comments (readers comment on sections and checklist items)
+Comments (readers select text in a section to comment on it)
   comments ID [--since MS]                     List comments, oldest first.
   comment ID SECTION [ITEM] --text T           Answer as the agent.
   rm-comment ID COMMENT_ID
@@ -236,6 +236,7 @@ function printComments({ comments }) {
     const where = c.item ? `${c.section}/${c.item}` : c.section;
     const who = c.fromAgent ? `${c.author} (agent)` : c.author;
     console.log(`${date(c.createdAt)}  ${where}  ${who}: ${c.body.replace(/\n/g, "\n    ")}  [${c.id}]`);
+    if (c.quote) console.log(`    on "${c.quote}"`);
   }
 }
 
