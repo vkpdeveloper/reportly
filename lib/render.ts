@@ -120,16 +120,24 @@ ${renderSections(doc)}
   <div class="ask-band">
     <div class="ask">
       <div class="chat" role="dialog" aria-label="Comments" hidden>
-        <div class="chat-head"><b></b><input maxlength="60" placeholder="Your name" aria-label="Your name"><button type="button" class="chat-x" aria-label="Close">${icons.close}</button></div>
+        <div class="chat-head"><b>Comments</b><input maxlength="60" placeholder="Your name" aria-label="Your name"><button type="button" class="chat-x" aria-label="Close">${icons.close}</button></div>
         <div class="chat-list"></div>
         <p class="cmt-err" role="alert" hidden></p>
       </div>
       <div class="composer">
-        <textarea rows="1" maxlength="2000" placeholder="Ask for a change" aria-label="Ask for a change"></textarea>
+        <textarea rows="1" maxlength="2000" placeholder="Comment" aria-label="Comment on the report"></textarea>
         <button type="button" class="send" aria-label="Send" disabled>${icons.send}</button>
       </div>
     </div>
   </div>
+</div>
+<div class="pick" role="dialog" aria-label="Comment on the selected text" hidden>
+  <div class="composer">
+    <textarea rows="1" maxlength="2000" placeholder="Comment" aria-label="Comment"></textarea>
+    <button type="button" class="send" aria-label="Send" disabled>${icons.send}</button>
+  </div>
+  <input maxlength="60" placeholder="Your name" aria-label="Your name">
+  <p class="cmt-err" role="alert" hidden></p>
 </div>
 
 <script>${live}</script>

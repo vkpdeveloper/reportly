@@ -22,7 +22,7 @@ export default async function Home() {
             Read the report while your agent writes it.
           </h1>
           <p className="mt-6 text-lg leading-relaxed sm:text-xl">
-            Follow the work at one link. Inspect the numbers, compare changes and leave a comment on any section. Save a PDF
+            Follow the work at one link. Inspect the numbers, compare changes and highlight any passage to comment on it. Save a PDF
             when it’s done.
           </p>
           <Link href="/register" className="btn btn-primary mt-7 min-h-11 px-5 text-base">
