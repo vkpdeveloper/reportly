@@ -59,6 +59,24 @@ When it finishes, your server lives at `https://<worker-name>.<your-subdomain>.w
 
 Open your server, register, go to **Tokens**, and create one. It is shown only once.
 
+### Connect an MCP client
+
+After deploying, add a remote **Streamable HTTP** server to your client. Set the URL to `https://YOUR-REPORTLY-HOST/mcp` and configure the `Authorization` header as `Bearer <your Reportly token>`. Store the token in your client's secret settings. No local CLI is required for these tools.
+
+Use `list_reports` and `get_report` to find and read your reports. Call `create_report` with a title and project, share the returned URL, then call `update_report` as each section is ready. For example, the final update could be:
+
+```json
+{
+  "id": "YOUR-REPORT-ID",
+  "ops": [
+    { "op": "section", "key": "results", "mdx": "## Results\nAll checks passed." },
+    { "op": "meta", "status": "done" }
+  ]
+}
+```
+
+Use the CLI or REST API for media uploads, comments and report deletion.
+
 ### 3. Install the skill
 
 On every machine that runs agents:
