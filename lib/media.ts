@@ -51,21 +51,26 @@ export function mediaUrl(origin: string, id: string, name: string) {
   return `${origin}/m/${id}/${name}`;
 }
 
-/** Streams the request body into R2. The document must belong to `userId`. */
-export async function uploadMedia(req: Request, docId: string, userId: string, rawName: string) {
+/** Stores a streamed upload or decoded MCP file in R2. The document must belong to `userId`. */
+export async function uploadMedia(source: Request | Uint8Array, docId: string, userId: string, rawName: string) {
   const { name, contentType } = mediaName(rawName);
-  const size = Number(req.headers.get("content-length"));
-  if (!req.body || !Number.isSafeInteger(size) || size <= 0) throw new ApiError(411, "send the file as the body, with a Content-Length");
+  const body = source instanceof Request ? source.body : source;
+  const size = source instanceof Request ? Number(source.headers.get("content-length")) : source.byteLength;
+  if (!body || !Number.isSafeInteger(size) || size <= 0) throw new ApiError(411, "send the file as the body, with a Content-Length");
   if (size > MAX_MEDIA_BYTES) throw new ApiError(413, "file is larger than 100 MB");
 
   const doc = await db().prepare("SELECT 1 FROM documents WHERE id = ? AND user_id = ?").bind(docId, userId).first();
   if (!doc) throw new ApiError(404, "document not found");
 
   const id = randomString(20);
-  // R2 needs the length up front to stream; FixedLengthStream also rejects a body that lies about it.
-  const { readable, writable } = new FixedLengthStream(size);
-  const piped = req.body.pipeTo(writable);
-  await Promise.all([bucket().put(id, readable, { httpMetadata: { contentType } }), piped]);
+  if (body instanceof Uint8Array) {
+    await bucket().put(id, body, { httpMetadata: { contentType } });
+  } else {
+    // R2 needs the length up front to stream; FixedLengthStream also rejects a body that lies about it.
+    const { readable, writable } = new FixedLengthStream(size);
+    const piped = body.pipeTo(writable);
+    await Promise.all([bucket().put(id, readable, { httpMetadata: { contentType } }), piped]);
+  }
   await db()
     .prepare("INSERT INTO media (id, doc_id, name, content_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(id, docId, name, contentType, size, Date.now())

@@ -75,7 +75,9 @@ Use `list_reports` and `get_report` to find and read your reports. Call `create_
 }
 ```
 
-Use the CLI or REST API for media uploads, comments and report deletion.
+- Call `upload_media` with the report `id`, file `name` and `base64` content. Embed the returned URL with `update_report`. For large files, the REST endpoint streams bytes and avoids MCP message limits and base64 overhead.
+- Use `list_comments`, `add_comment` and `delete_comment` to read, respond to and moderate comments.
+- `delete_report` permanently removes the report, its comments and uploaded files.
 
 ### 3. Install the skill
 
