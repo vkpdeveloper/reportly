@@ -102,3 +102,16 @@ export async function deleteOwnComment(docId: string, commentId: string, key: st
     .run();
   if (result.meta.changes === 0) throw new ApiError(404, "comment not found");
 }
+
+export async function requireCommentAccess(id: string, userId: string) {
+  const doc = await db().prepare("SELECT 1 FROM documents WHERE id = ? AND user_id = ?").bind(id, userId).first();
+  if (!doc) throw new ApiError(404, "document not found");
+}
+
+export async function deleteReportComment(id: string, userId: string, commentId: string) {
+  const result = await db()
+    .prepare("DELETE FROM comments WHERE id = ? AND doc_id = (SELECT id FROM documents WHERE id = ? AND user_id = ?)")
+    .bind(commentId, id, userId)
+    .run();
+  if (result.meta.changes === 0) throw new ApiError(404, "comment not found");
+}
