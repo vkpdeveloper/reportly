@@ -10,6 +10,10 @@ const TOUCH_INTERVAL_MS = 60_000;
 /** Resolves `Authorization: Bearer rpt_...` to its user id, or throws a 401 ApiError. */
 export async function requireApiUser(req: Request) {
   const token = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  return requireTokenUser(token);
+}
+
+export async function requireTokenUser(token: string | undefined) {
   if (!token || !TOKEN.test(token)) throw new ApiError(401, "missing or invalid API token");
 
   const row = await db()

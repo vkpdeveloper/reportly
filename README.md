@@ -63,6 +63,8 @@ Open your server, register, go to **Tokens**, and create one. It is shown only o
 
 After deploying, add a remote **Streamable HTTP** server to your client. Set the URL to `https://YOUR-REPORTLY-HOST/mcp` and configure the `Authorization` header as `Bearer <your Reportly token>`. Store the token in your client's secret settings. No local CLI is required for these tools.
 
+For address-only connectors, create a dedicated token on the Tokens page and click **Copy MCP URL**. Paste the full `https://YOUR-REPORTLY-HOST/mcp?key=YOUR_TOKEN` address into the connector. Keep it private. URLs can appear in logs, so prefer the header when available. Revoke the token if the URL is exposed.
+
 Use `list_reports` and `get_report` to find and read your reports. Call `create_report` with a title and project, share the returned URL, then call `update_report` as each section is ready. For example, the final update could be:
 
 ```json

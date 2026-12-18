@@ -9,7 +9,7 @@ import {
   requireCommentAccess,
 } from "@/lib/comments";
 import { deleteDocumentWithMedia, mediaUrl, uploadMedia } from "@/lib/media";
-import { requireApiUser } from "@/lib/api-auth";
+import { requireApiUser, requireTokenUser } from "@/lib/api-auth";
 import { ApiError, documentUrl, errorJson, handle } from "@/lib/api-response";
 import { applyOps, createBodySchema, createDocument, opsBodySchema } from "@/lib/document-ops";
 import { getDocument, listDocuments } from "@/lib/documents";
@@ -28,7 +28,10 @@ export function POST(req: Request) {
   return handle(async () => {
     const origin = req.headers.get("origin");
     if (origin && origin !== new URL(req.url).origin) return errorJson(403, "invalid origin");
-    const userId = await requireApiUser(req);
+    const keys = new URL(req.url).searchParams.getAll("key");
+    const userId = req.headers.has("authorization")
+      ? await requireApiUser(req)
+      : await requireTokenUser(keys.length === 1 ? keys[0] : undefined);
     const server = new McpServer({ name: "reportly", version: "0.1.0" });
     const id = z.string().min(1);
     server.registerTool(
