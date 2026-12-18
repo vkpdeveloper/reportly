@@ -1,7 +1,6 @@
 import { requireApiUser } from "@/lib/api-auth";
-import { ApiError, handle, json, parse, readJsonObject } from "@/lib/api-response";
-import { addComment, commentBodySchema, listComments } from "@/lib/comments";
-import { db } from "@/lib/db";
+import { handle, json, parse, readJsonObject } from "@/lib/api-response";
+import { addComment, commentBodySchema, listComments, requireCommentAccess } from "@/lib/comments";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +9,7 @@ type Ctx = RouteContext<"/api/v1/docs/[id]/comments">;
 async function requireOwnDoc(req: Request, ctx: Ctx) {
   const userId = await requireApiUser(req);
   const { id } = await ctx.params;
-  const doc = await db().prepare("SELECT 1 FROM documents WHERE id = ? AND user_id = ?").bind(id, userId).first();
-  if (!doc) throw new ApiError(404, "document not found");
+  await requireCommentAccess(id, userId);
   return id;
 }
 

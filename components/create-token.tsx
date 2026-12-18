@@ -10,7 +10,9 @@ type Props = {
 
 export function CreateToken({ action }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
-  const snippet = state.token ? `export REPORTLY_URL=${state.origin}\nexport REPORTLY_TOKEN=${state.token}` : "";
+  const snippet = state.token
+    ? `export REPORTLY_URL=${state.origin}\nexport REPORTLY_TOKEN=${state.token}`
+    : "";
 
   return (
     <div className="mt-7 grid grid-cols-1 gap-4">
@@ -39,8 +41,16 @@ export function CreateToken({ action }: Props) {
             <code className="min-w-0 flex-1 font-mono text-sm break-all text-ink">{state.token}</code>
             <CopyButton text={state.token} />
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyButton text={`${state.origin}/mcp?key=${state.token}`} label="Copy MCP URL" />
+            <p className="flex-1 basis-56 text-sm text-warn">
+              This URL contains your token and may appear in logs. Keep it private.
+            </p>
+          </div>
           <div className="flex items-start gap-2 rounded-[10px] border border-line bg-bg py-1.5 pr-1.5 pl-3">
-            <pre className="min-w-0 flex-1 py-1.5 font-mono text-sm break-all whitespace-pre-wrap text-read">{snippet}</pre>
+            <pre className="min-w-0 flex-1 py-1.5 font-mono text-sm break-all whitespace-pre-wrap text-read">
+              {snippet}
+            </pre>
             <CopyButton text={snippet} />
           </div>
         </div>

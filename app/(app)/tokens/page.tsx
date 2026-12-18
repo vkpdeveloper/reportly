@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { CopyButton } from "@/components/copy-button";
 import { ConfirmButton } from "@/components/confirm-button";
 import { CreateToken } from "@/components/create-token";
 import { RelativeTime } from "@/components/relative-time";
@@ -12,8 +14,13 @@ type TokenRow = { id: string; name: string; last4: string; created_at: number; l
 
 export default async function TokensPage() {
   const user = await requireUser();
+  const requestHeaders = await headers();
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
+  const mcpUrl = `${protocol}://${requestHeaders.get("host")}/mcp`;
   const { results: tokens } = await db()
-    .prepare("SELECT id, name, last4, created_at, last_used_at FROM api_tokens WHERE user_id = ? ORDER BY created_at DESC")
+    .prepare(
+      "SELECT id, name, last4, created_at, last_used_at FROM api_tokens WHERE user_id = ? ORDER BY created_at DESC",
+    )
     .bind(user.id)
     .all<TokenRow>();
 
@@ -51,6 +58,27 @@ export default async function TokensPage() {
           ))}
         </ul>
       )}
+
+      <section className="mt-8 border-t border-line pt-7">
+        <h2 className="text-2xl">Connect via MCP</h2>
+        <div className="mt-4 max-w-3xl space-y-4 text-read">
+          <p>
+            If your connector only asks for an address, create a dedicated token above. Click{" "}
+            <strong>Copy MCP URL</strong>, paste it into Address and name the connector Reportly.
+          </p>
+          <p>
+            If your client supports headers, use Streamable HTTP with the URL below and set{" "}
+            <code>Authorization</code> to <code>Bearer &lt;your token&gt;</code>.
+          </p>
+          <div className="flex items-center gap-2 rounded-[10px] border border-line bg-panel py-1.5 pr-1.5 pl-3">
+            <code className="min-w-0 flex-1 break-all text-sm text-ink">{mcpUrl}</code>
+            <CopyButton text={mcpUrl} label="Copy URL" />
+          </div>
+          <p>
+            Save the connection and ask your agent to run <code>list_reports</code>.
+          </p>
+        </div>
+      </section>
     </>
   );
 }
