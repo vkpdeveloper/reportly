@@ -14,7 +14,10 @@ const HELP = `reportly: push live documents to Reportly
 Usage: reportly <command> [args] [--json]
 
 Documents
-  create --title T --project P [--hero FILE]   Create a doc, print its id and url.
+  create --title T --project P [--type TYPE] [--hero FILE]
+                                               Create a doc, print its id and url.
+                                               Types: findings (default), comparison,
+                                               research, plan, status, benchmark, design.
                                                The hero file becomes section "answer"
                                                with nav "Short answer".
   list [--q Q] [--project P]                   List your docs, newest update first.
@@ -23,11 +26,11 @@ Documents
   done ID                                      Same as meta ID --status done.
   delete ID                                    Delete a doc for good.
 
-Sections and blocks (html from --file FILE, --file - for stdin, or --html STR)
-  section ID KEY [--file FILE | --html STR] [--nav N] [--before K] [--after K]
+Sections and blocks (use .mdx or .md files, --mdx STR, or legacy HTML)
+  section ID KEY [--file FILE | --mdx STR | --html STR] [--nav N] [--before K] [--after K]
                                                Create or update a section.
   rm-section ID KEY
-  block ID SECTION [KEY] [--file FILE | --html STR] [--before K] [--after K]
+  block ID SECTION [KEY] [--file FILE | --mdx STR | --html STR] [--before K] [--after K]
                                                Create or replace a block. Without KEY
                                                it appends one and prints the new key.
   rm-block ID SECTION KEY
@@ -64,7 +67,7 @@ Blocks from data (each adds a block; --print writes the html to stdout instead)
   code ID SECTION [KEY] --src PATH[:FROM[-TO]] [--mark 12-14] [--title T] [--sub S]
   tests ID SECTION [KEY] --junit F | --json F [--title T] [--sub S]
 
-Comments (readers comment on sections and checklist items)
+Comments (readers select text in a section to comment on it)
   comments ID [--since MS]                     List comments, oldest first.
   comment ID SECTION [ITEM] --text T           Answer as the agent.
   rm-comment ID COMMENT_ID
@@ -80,7 +83,7 @@ Environment
 `;
 
 const VALUE_FLAGS = new Set([
-  ...["title", "project", "hero", "q", "status", "file", "html", "nav", "before", "after"],
+  ...["title", "project", "hero", "q", "status", "file", "html", "mdx", "nav", "before", "after"],
   ...["text", "state", "note", "sub", "alt", "poster", "csv", "type", "x", "y", "target", "colors"],
   ...["name", "cmd", "lines", "src", "mark", "junit", "since"],
 ]);
@@ -132,18 +135,15 @@ function readFile(path) {
   }
 }
 
-/** Html from --html or --file (FILE, or - for stdin). Undefined when neither was given. */
-function readHtml(flags) {
-  if (flags.html !== undefined && flags.file !== undefined) throw new UsageError("pass --html or --file, not both");
-  if (flags.html !== undefined) return flags.html;
-  if (flags.file !== undefined) return readFile(flags.file);
-  return undefined;
-}
-
-function requireHtml(flags) {
-  const html = readHtml(flags);
-  if (html === undefined) throw new UsageError("no html: pass --file FILE, --file - (stdin), or --html STR");
-  return html;
+function readContent({ file, html, mdx }) {
+  if ([file, html, mdx].filter((v) => v !== undefined).length > 1) {
+    throw new UsageError("pass only one of --file, --mdx or --html");
+  }
+  if (file !== undefined) {
+    const source = readFile(file);
+    return /\.mdx?$/i.test(file) ? { mdx: source } : { html: source };
+  }
+  return defined({ mdx, html });
 }
 
 function need(positional, count, usage) {
@@ -212,12 +212,12 @@ function date(ms) {
 function printList({ documents }) {
   if (!documents.length) return console.log("no documents");
   for (const d of documents) {
-    console.log([date(d.updatedAt), d.status.padEnd(4), d.project, d.title, d.url].join("  "));
+    console.log([date(d.updatedAt), d.status.padEnd(4), d.project, d.type, d.title, d.url].join("  "));
   }
 }
 
 function printDoc(doc) {
-  console.log(`${doc.title}  (${doc.project}, ${doc.status}, version ${doc.version})`);
+  console.log(`${doc.title}  (${doc.project}, ${doc.type}, ${doc.status}, version ${doc.version})`);
   console.log(doc.url);
   for (const s of doc.sections) {
     const nav = s.nav ? `  "${s.nav}"` : "";
@@ -236,21 +236,23 @@ function printComments({ comments }) {
     const where = c.item ? `${c.section}/${c.item}` : c.section;
     const who = c.fromAgent ? `${c.author} (agent)` : c.author;
     console.log(`${date(c.createdAt)}  ${where}  ${who}: ${c.body.replace(/\n/g, "\n    ")}  [${c.id}]`);
+    if (c.quote) console.log(`    on "${c.quote}"`);
   }
 }
 
 /** Create or replace block KEY, or append one when KEY is undefined. Prints the key. */
 async function pushBlock(id, section, key, html, flags, out) {
+  const content = typeof html === "string" ? { html } : html;
   const base = `/docs/${seg(id)}/sections/${seg(section)}/blocks`;
   if (key !== undefined) {
-    const res = await api("PUT", `${base}/${seg(key)}`, defined({ html, before: flags.before, after: flags.after }));
+    const res = await api("PUT", `${base}/${seg(key)}`, defined({ ...content, before: flags.before, after: flags.after }));
     return out(res, () => console.log(key));
   }
   if (flags.before === undefined && flags.after === undefined) {
-    return out(await api("POST", base, { html }), (r) => console.log(r.key));
+    return out(await api("POST", base, content), (r) => console.log(r.key));
   }
   // The append endpoint takes no position, so a positioned keyless block goes through ops.
-  const op = defined({ op: "block", section, html, before: flags.before, after: flags.after });
+  const op = defined({ op: "block", section, ...content, before: flags.before, after: flags.after });
   const res = await api("POST", `/docs/${seg(id)}/ops`, { ops: [op] });
   return out(res, (r) => console.log(r.keys?.[0] ?? ""));
 }
@@ -318,11 +320,11 @@ async function run(argv) {
 
   switch (command) {
     case "create": {
-      need(args, 0, "create --title T --project P [--hero FILE]");
+      need(args, 0, "create --title T --project P [--type TYPE] [--hero FILE]");
       if (!flags.title) throw new UsageError("create needs --title");
       if (!flags.project) throw new UsageError("create needs --project");
-      const sections = flags.hero === undefined ? undefined : [{ key: "answer", nav: "Short answer", html: readFile(flags.hero) }];
-      const res = await api("POST", "/docs", defined({ title: flags.title, project: flags.project, sections }));
+      const sections = flags.hero === undefined ? undefined : [{ key: "answer", nav: "Short answer", ...readContent({ file: flags.hero }) }];
+      const res = await api("POST", "/docs", defined({ title: flags.title, project: flags.project, type: flags.type, sections }));
       return out(res, (r) => console.log(`id: ${r.id}\nurl: ${r.url}`));
     }
     case "list": {
@@ -354,8 +356,8 @@ async function run(argv) {
       return out(res, () => console.log(`deleted ${id}`));
     }
     case "section": {
-      const [id, key] = need(args, 2, "section ID KEY [--file FILE | --html STR] [--nav N] [--before K] [--after K]");
-      const body = defined({ html: readHtml(flags), nav: flags.nav, before: flags.before, after: flags.after });
+      const [id, key] = need(args, 2, "section ID KEY [--file FILE | --mdx STR | --html STR] [--nav N] [--before K] [--after K]");
+      const body = defined({ ...readContent(flags), nav: flags.nav, before: flags.before, after: flags.after });
       return out(await api("PUT", `/docs/${seg(id)}/sections/${seg(key)}`, body), printWrite);
     }
     case "rm-section": {
@@ -364,15 +366,16 @@ async function run(argv) {
     }
     case "block": {
       if (args.length < 2 || args.length > 3) {
-        throw new UsageError("usage: reportly block ID SECTION [KEY] [--file FILE | --html STR] [--before K] [--after K]");
+        throw new UsageError("usage: reportly block ID SECTION [KEY] [--file FILE | --mdx STR | --html STR] [--before K] [--after K]");
       }
       const [id, section, key] = args;
-      const html = requireHtml(flags);
+      const content = readContent(flags);
+      if (!Object.keys(content).length) throw new UsageError("block needs --file, --mdx or --html");
       if (key !== undefined) {
         const base = `/docs/${seg(id)}/sections/${seg(section)}/blocks`;
-        return out(await api("PUT", `${base}/${seg(key)}`, defined({ html, before: flags.before, after: flags.after })), printWrite);
+        return out(await api("PUT", `${base}/${seg(key)}`, defined({ ...content, before: flags.before, after: flags.after })), printWrite);
       }
-      return pushBlock(id, section, key, html, flags, out);
+      return pushBlock(id, section, key, content, flags, out);
     }
     case "plan": {
       const [id, ...entries] = args;

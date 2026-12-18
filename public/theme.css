@@ -1,0 +1,52 @@
+/* Shared by the dashboard and the sandboxed document reader. */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/fonts/hanken-grotesk.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/fonts/source-serif-4.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Code Pro";
+  src: url("/fonts/source-code-pro.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --page-width: 1248px;
+  --reading-width: clamp(640px, 50vw, 720px);
+  --sans: "Hanken Grotesk", system-ui, sans-serif;
+  --serif: "Source Serif 4", Georgia, serif;
+  --mono: "Source Code Pro", ui-monospace, monospace;
+  --bg: #0b0b0b;
+  --panel: #131313;
+  --panel-2: #1c1c1c;
+  --line: #242424;
+  --line-2: #363636;
+  --ink: #f4f3f0;
+  --read: #e4e3df;
+  --dim: #a6a5a1;
+  --faint: #8d8c88;
+  --calm: #5aa7f5;
+  --calm-bg: #102033;
+  --ok: #8fcf9a;
+  --ok-bg: #13241a;
+  --warn: #efc76f;
+  --warn-bg: #2a2212;
+  --no: #f59a92;
+  --no-bg: #2e1715;
+}
+
+/* Grow rem-based type and spacing together on wide displays. */
+@media screen and (min-width: 1024px) {
+  :root {
+    font-size: clamp(100%, 1.3vw, 112.5%);
+  }
+}

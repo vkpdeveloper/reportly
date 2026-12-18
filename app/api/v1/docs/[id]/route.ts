@@ -18,6 +18,7 @@ export function GET(req: Request, ctx: Ctx) {
       id: doc.id,
       url: documentUrl(req, id),
       title: doc.title,
+      type: doc.type,
       project: doc.project,
       status: doc.status,
       version: doc.version,

@@ -6,8 +6,8 @@ export function POST(req: Request, ctx: RouteContext<"/api/v1/docs/[id]/sections
   return handle(async () => {
     const userId = await requireApiUser(req);
     const { id, key: section } = await ctx.params;
-    const { html } = await readJsonObject(req);
-    const op = parse(opSchema, { op: "block", section, html });
+    const { html, mdx } = await readJsonObject(req);
+    const op = parse(opSchema, { op: "block", section, html, mdx });
     const { version, keys } = await applyOps(id, userId, [op]);
     return json({ id, url: documentUrl(req, id), version, key: keys[0] });
   });

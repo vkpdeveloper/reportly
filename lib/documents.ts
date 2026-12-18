@@ -7,6 +7,7 @@ export function toSummary(row: DocumentRow): DocumentSummary {
     id: row.id,
     project: row.project,
     title: row.title,
+    type: row.type,
     status: row.status,
     version: row.version,
     createdAt: row.created_at,
@@ -27,13 +28,14 @@ export async function loadSections(docId: string): Promise<Section[]> {
   const bySection = new Map<string, Section["blocks"]>();
   for (const block of blocks.results as BlockRow[]) {
     const list = bySection.get(block.section_key) ?? [];
-    list.push({ key: block.key, html: block.html });
+    list.push({ key: block.key, html: block.html, mdx: block.mdx ?? undefined });
     bySection.set(block.section_key, list);
   }
   return (sections.results as SectionRow[]).map((s) => ({
     key: s.key,
     nav: s.nav,
     html: s.html,
+    mdx: s.mdx ?? undefined,
     rev: s.rev,
     blocks: bySection.get(s.key) ?? [],
   }));
@@ -67,7 +69,9 @@ export async function listDocuments(userId: string, opts: { q?: string; project?
 
 export async function listProjects(userId: string) {
   const { results } = await db()
-    .prepare("SELECT project, COUNT(*) AS count FROM documents WHERE user_id = ? GROUP BY project ORDER BY MAX(updated_at) DESC")
+    .prepare(
+      "SELECT project, COUNT(*) AS count FROM documents WHERE user_id = ? GROUP BY project ORDER BY MAX(updated_at) DESC",
+    )
     .bind(userId)
     .all<{ project: string; count: number }>();
   return results;

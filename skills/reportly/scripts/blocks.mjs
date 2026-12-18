@@ -244,6 +244,7 @@ export function ansiToHtml(text) {
   return out;
 }
 
+/** @param {string} text @param {{cmd?: string, lines?: number}} opts */
 export function termHtml(text, { cmd, lines = 400 } = {}) {
   const all = text.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
   const dropped = Math.max(0, all.length - lines);

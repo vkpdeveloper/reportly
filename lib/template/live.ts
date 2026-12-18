@@ -5,6 +5,8 @@ export type LiveState = {
   id: string;
   version: number;
   status: DocumentStatus;
+  project: string;
+  createdAt: number;
   updatedAt: number;
   liveUrl: string;
   comments: Comment[];
@@ -16,8 +18,8 @@ export type LiveState = {
  * top-level markup before the runtime enhances it, so an updated section keeps
  * the nodes that did not change (a playing video, a drawn chart) and only new
  * nodes are inserted.
- * It also keeps the status chip current and shares its state as report.state,
- * which the comments script reads.
+ * It also keeps the status chip and the byline under the title current, and
+ * shares its state as report.state, which the comments script reads.
  */
 export function liveClientJs(state: LiveState): string {
   // "<" escaped so the JSON can never close the surrounding <script>.
@@ -35,7 +37,7 @@ const liveClientBody = String.raw`
     var MAX_BACKOFF_MS = 30000;
     var main = document.getElementById("top");
     var brand = document.querySelector("nav.side .brand");
-    var chip = document.querySelector("nav.side .status");
+    var chip = document.querySelector(".mast .status");
     report.state = state;
 
     function ago(ms) {
@@ -47,10 +49,20 @@ const liveClientBody = String.raw`
       return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
     }
     // "Writing · 3 of 6" while sections are still pending, then "Done".
+    // The API tracks revisions, not an explicit "section finished" event.
+    // The most recently edited nonempty section is the live writing position.
     function renderStatus() {
       if (!chip) return;
       var all = main.querySelectorAll(":scope > section[id]");
-      var pending = main.querySelectorAll(":scope > section[id]:empty").length;
+      var writing = null;
+      var pending = 0;
+      all.forEach(function (sec) {
+        if (!sec.firstChild) pending++;
+        else if (state.status === "live" && (!writing || +sec.dataset.rev >= +writing.dataset.rev)) writing = sec;
+      });
+      all.forEach(function (sec) {
+        sec.dataset.state = !sec.firstChild ? "Pending" : sec === writing ? "Writing" : "Done";
+      });
       var label = state.status === "done" ? "Done" : "Writing";
       if (state.status !== "done" && pending) label += " · " + (all.length - pending) + " of " + all.length;
       chip.dataset.status = state.status;
@@ -58,8 +70,30 @@ const liveClientBody = String.raw`
       chip.querySelector(".when").textContent = "Updated " + ago(state.updatedAt);
     }
     renderStatus();
+
+    // Date and project as pills under the hero's h1. Not part of the section
+    // markup, so it is put back after every update to the hero.
+    var CALENDAR = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>';
+    function byline() {
+      var h1 = main.querySelector(":scope > section:first-child > h1");
+      if (!h1 || (h1.nextElementSibling && h1.nextElementSibling.classList.contains("byline"))) return;
+      var row = document.createElement("div");
+      row.className = "byline";
+      var date = document.createElement("span");
+      date.innerHTML = CALENDAR;
+      date.append(new Date(state.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }));
+      var dot = document.createElement("span");
+      dot.className = "dot";
+      dot.setAttribute("aria-hidden", "true");
+      dot.textContent = "·";
+      var project = document.createElement("span");
+      project.textContent = state.project;
+      row.append(date, dot, project);
+      h1.after(row);
+    }
+    byline();
     // Only the text changes, every 15 s, so this costs nothing between ticks.
-    setInterval(renderStatus, 15000);
+    setInterval(function () { chip.querySelector(".when").textContent = "Updated " + ago(state.updatedAt); }, 15000);
     var inert = document.implementation.createHTMLDocument("");
     // Original markup of each top-level node inside a section. Nodes whose
     // markup is unchanged in an update are kept as they are.
@@ -203,6 +237,7 @@ const liveClientBody = String.raw`
           sec = document.createElement("section");
           sec.id = s.key;
         }
+        sec.dataset.rev = s.rev;
         if (s.nav) sec.dataset.nav = s.nav;
         else delete sec.dataset.nav;
         if (hasHtml) {
@@ -223,6 +258,8 @@ const liveClientBody = String.raw`
       place(main, ordered);
 
       changed.forEach(function (sec) { if (report.enhance) report.enhance(sec); });
+      byline();
+      renderStatus();
       if (report.nav) report.nav();
       restore(anchor);
 
@@ -256,12 +293,16 @@ const liveClientBody = String.raw`
         if (res.status === 404) {
           // The document was deleted; keep what is on screen and stop.
           state.status = "done";
+          renderStatus();
+          report.nav();
         } else if (!res.ok) {
           throw new Error("live " + res.status);
         } else {
           var data = await res.json();
           failures = 0;
           var resync = false;
+          state.status = data.status;
+          if (data.updatedAt) state.updatedAt = data.updatedAt;
           if (Array.isArray(data.sections)) {
             try {
               resync = apply(data);
@@ -270,9 +311,6 @@ const liveClientBody = String.raw`
             }
           }
           state.version = resync ? 0 : data.version;
-          state.status = data.status;
-          if (data.updatedAt) state.updatedAt = data.updatedAt;
-          renderStatus();
           if (typeof data.comments === "number" && report.comments) report.comments.sync(data.comments);
           if (resync) delay = 0;
         }

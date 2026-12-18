@@ -8,7 +8,9 @@ Responses are JSON. Errors: `{"error": "<message>"}` with status 400 (bad input,
 
 ## Model
 
-A **document** has `title`, `project`, `status` (`live` or `done`) and an ordered list of **sections**.
+A **document** has `title`, `project`, `type`, `status` (`live` or `done`) and an ordered list of **sections**.
+
+Use `mdx` for section and block content on create, PUT, append and batch operations. For example, send `{"mdx":"## Results"}`. See the [component guide](../skills/reportly/SKILL.md#writing-mdx). The server keeps the source and renders a snapshot for the reader. GET returns both `mdx` and `html` for MDX content. Send only one when writing. Updating a nav label or position preserves both. Replacing content with legacy `html` clears its MDX source.
 
 A **section** has a `key` (its anchor id, `^[a-z0-9][a-z0-9-]{0,63}$`), an optional `nav` label, `html`, and an ordered list of **blocks**. It renders as:
 
@@ -20,7 +22,7 @@ A **section** has a `key` (its anchor id, `^[a-z0-9][a-z0-9-]{0,63}$`), an optio
 
 A **block** has a `key` (`^[a-z0-9][a-z0-9-]{0,63}$`) and `html`. Use blocks for things that arrive one at a time, such as recordings: add a block per video as each finishes, or replace a placeholder block when its video lands.
 
-Limits: 1 MB per html field, 200 sections per document, 500 blocks per section. A section with no html and no blocks renders as pending ("Pending" on the page and in the nav). Media goes through the media endpoint below and is stored in the server's own R2 bucket.
+Limits: 1 MB for each source and rendered field, 200 sections per document, 500 blocks per section. Empty sections are pending. While live, the most recently revised populated section shows as writing, with ties going to the last in document order. Other populated sections show as done. Media goes through the media endpoint below and is stored in the server's own R2 bucket.
 
 Every write bumps the document `version` by exactly 1 and updates `updated_at`. Open viewers pick up changes within a few seconds.
 
@@ -34,27 +36,30 @@ Every write bumps the document `version` by exactly 1 and updates `updated_at`. 
 {
   "title": "Checkout redesign",
   "project": "medzimi",
+  "type": "plan",
   "sections": [
-    { "key": "answer", "nav": "Short answer", "html": "<p class=\"kicker\">Proposal · 13 Nov 2026</p><h1>Checkout redesign</h1><p class=\"lede\">Recording flows now.</p>" }
+    { "key": "answer", "nav": "Short answer", "mdx": "# Checkout redesign\n\n<Lead>Recording flows now.</Lead>" }
   ]
 }
 ```
 
-`sections` is optional (each item: `key`, `nav?`, `html?`, `blocks?: [{key, html}]`). Returns `201`:
+`type` selects the layout at creation. Use `findings` (default), `comparison`, `research`, `plan`, `status`, `benchmark` or `design`. Unknown types return 400. See [Choosing a report type](../README.md#choosing-a-report-type).
+
+`sections` is optional (each item: `key`, `nav?`, `mdx?` or `html?`, `blocks?: [{key, mdx}]`). Returns `201`:
 
 ```json
-{ "id": "checkout-redesign-k3x9q2mf8z1pab", "url": "https://.../d/checkout-redesign-k3x9q2mf8z1pab", "version": 1 }
+{ "id": "checkout-redesign-k3x9q2mf8z1pab", "url": "https://.../d/checkout-redesign-k3x9q2mf8z1pab", "type": "plan", "version": 1 }
 ```
 
 ### List documents
 
 `GET /api/v1/docs?q=checkout&project=medzimi` → `{ "documents": [DocumentSummary] }`, newest update first. `q` matches title or project.
 
-`DocumentSummary`: `{ id, url, title, project, status, version, createdAt, updatedAt }` (timestamps in unix ms).
+`DocumentSummary`: `{ id, url, title, project, type, status, version, createdAt, updatedAt }` (timestamps in unix ms).
 
 ### Get a document
 
-`GET /api/v1/docs/:id` → `DocumentSummary` plus `sections: [{ key, nav, html, rev, blocks: [{ key, html }] }]`.
+`GET /api/v1/docs/:id` → `DocumentSummary` plus `sections: [{ key, nav, mdx?, html, rev, blocks: [{ key, mdx?, html }] }]`.
 
 ### Update metadata
 
@@ -66,7 +71,7 @@ Every write bumps the document `version` by exactly 1 and updates `updated_at`. 
 
 ### Upsert a section
 
-`PUT /api/v1/docs/:id/sections/:key` with `{ "html"?, "nav"?, "blocks"?, "before"?, "after"? }`.
+`PUT /api/v1/docs/:id/sections/:key` with `{ "mdx"?, "nav"?, "blocks"?, "before"?, "after"? }`.
 
 - New key: created at the end, or `before` / `after` another section key.
 - Existing key: fields given are replaced, fields omitted are kept. `blocks` (if given) replaces all blocks of the section. `before` / `after` moves it.
@@ -79,9 +84,9 @@ Returns `{ id, url, version }`.
 
 ### Upsert a block
 
-`PUT /api/v1/docs/:id/sections/:key/blocks/:blockKey` with `{ "html", "before"?, "after"? }`. The section must exist. New blocks go at the end (or `before` / `after` a block key); existing blocks are replaced in place (or moved). Returns `{ id, url, version }`.
+`PUT /api/v1/docs/:id/sections/:key/blocks/:blockKey` with `{ "mdx", "before"?, "after"? }`. The section must exist. New blocks go at the end (or `before` / `after` a block key); existing blocks are replaced in place (or moved). Returns `{ id, url, version }`.
 
-`POST /api/v1/docs/:id/sections/:key/blocks` with `{ "html" }` appends a block with a generated key and returns `{ id, url, version, key }`.
+`POST /api/v1/docs/:id/sections/:key/blocks` with `{ "mdx" }` appends a block with a generated key and returns `{ id, url, version, key }`.
 
 ### Delete a block
 
@@ -94,9 +99,9 @@ Returns `{ id, url, version }`.
 | Op | Fields |
 |---|---|
 | `{"op": "meta"}` | `title?`, `project?`, `status?` |
-| `{"op": "section"}` | `key`, `nav?`, `html?`, `blocks?`, `before?`, `after?` |
+| `{"op": "section"}` | `key`, `nav?`, `mdx?` or `html?`, `blocks?`, `before?`, `after?` |
 | `{"op": "remove_section"}` | `key` |
-| `{"op": "block"}` | `section`, `key?` (generated if missing), `html`, `before?`, `after?` |
+| `{"op": "block"}` | `section`, `key?` (generated if missing), `mdx` or `html`, `before?`, `after?` |
 | `{"op": "remove_block"}` | `section`, `key` |
 | `{"op": "order"}` | `keys`: every section key in the new order |
 
@@ -110,11 +115,11 @@ Returns `{ id, url, version, keys?: string[] }` where `keys` lists generated blo
 { "id": "q8w2e4r6t1y3u5i7o9p0", "name": "rec-01.mp4", "contentType": "video/mp4", "size": 1650000, "url": "https://.../m/q8w2e4r6t1y3u5i7o9p0/rec-01.mp4" }
 ```
 
-Errors: 411 (no body or no `Content-Length`), 413 (over 100 MB), 415 (type not allowed). Files are deleted with their document. Uploading does not change the document; put the `url` into html yourself.
+Errors: 411 (no body or no `Content-Length`), 413 (over 100 MB), 415 (type not allowed). Files are deleted with their document. Uploading does not change the document; use the returned `url` in your MDX.
 
 ### Comments
 
-`Comment`: `{ id, section, item, author, body, fromAgent, createdAt }`. `item` is the `data-item` key inside the section, or `null` for the section heading. `createdAt` is unix ms.
+`Comment`: `{ id, section, item, quote, author, body, fromAgent, createdAt }`. `quote` is the text the reader selected in the section, or `null` (the viewer's bottom box posts to the first section with no quote, meaning the whole report). `item` is a `data-item` key inside the section, or `null`. `createdAt` is unix ms.
 
 - `GET /api/v1/docs/:id/comments?since=<ms>` → `{ "comments": [Comment] }`, oldest first, only those created after `since` (default 0).
 - `POST /api/v1/docs/:id/comments` with `{ "section", "item"?, "body", "author"? }` → `201 { "comment": Comment }`, posted as the agent (`fromAgent: true`, author defaults to `"Agent"`). `body` is 1 to 2000 characters. 404 if the section does not exist.
@@ -139,7 +144,7 @@ The viewer polls every 3 s while the tab is visible and `status` is `live`, paus
 
 ### Reader comments
 
-`GET /api/live/:id/comments` → `{ "comments": [Comment] }`. `POST /api/live/:id/comments` with `{ "section", "item"?, "body", "author"? }` → `201 { "comment": Comment }` (`fromAgent: false`, author defaults to `"Reader"`). Both send `Access-Control-Allow-Origin: *`, because the sandboxed viewer has an opaque origin. Up to 500 comments per document, then 429.
+`GET /api/live/:id/comments` → `{ "comments": [Comment] }`. `POST /api/live/:id/comments` with `{ "section", "item"?, "quote"?, "body", "author"? }` → `201 { "comment": Comment }` (`fromAgent: false`, author defaults to `"Reader"`), plus a `deleteKey` returned only in this response. `DELETE /api/live/:id/comments/:commentId` with `{ "key": deleteKey }` → `{ "deleted": true }`, or 404 when the key does not match. Both send `Access-Control-Allow-Origin: *`, because the sandboxed viewer has an opaque origin. Up to 500 comments per document, then 429.
 
 ### Media files
 
