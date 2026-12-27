@@ -64,12 +64,45 @@ function Compare({ before, after, alt }: { before: string; after: string; alt: s
   );
 }
 
+// Theme and bridge for the page inside the frame. An srcdoc document is never in
+// quirks mode, so these can come before the page's own doctype and <head>.
+const FRAME_HEAD =
+  '<link rel="stylesheet" href="/theme.css"><link rel="stylesheet" href="/frame.css"><script src="/frame.js"></script>';
+// The frame is as tall as its page, so a height taken from the frame never settles.
+const VIEWPORT_HEIGHT = /[\w-]+\s*:[^;{}<>"]*\d[sdl]?v(?:h|b|max)\b/i;
+
+function Interactive({ page, title, height }: { page: string; title: string; height: string }) {
+  if (!/^\d{2,4}$/.test(height)) throw new Error("Interactive height must be a number of pixels, for example 420");
+  const unit = page.match(VIEWPORT_HEIGHT)?.[0];
+  if (unit) throw new Error(`Interactive pages size to their content, so use px instead of viewport units: ${unit}`);
+  return (
+    <figure className="interactive">
+      <figcaption>
+        <strong>{title}</strong>
+        <button type="button" className="expand" aria-label="Open full screen" title="Open full screen">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path className="open" d="M12 3.5h4.5V8M8 16.5H3.5V12M16 4l-5 5M4 16l5-5" />
+            <path className="close" d="m5 5 10 10M15 5 5 15" />
+          </svg>
+        </button>
+      </figcaption>
+      <iframe
+        title={title}
+        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
+        style={{ height: Number(height) }}
+        srcDoc={FRAME_HEAD + page}
+      />
+    </figure>
+  );
+}
+
 function children(nodes: RootContent[]) {
   return nodes.map((node, i) => <Fragment key={i}>{renderNode(node)}</Fragment>);
 }
 
 // Parse MDX as data only. Never compile, import or evaluate author code, and
 // never pass through arbitrary JSX props (including event handlers or HTML).
+// <Interactive> is the one place author code runs, inside its own sandboxed frame.
 function component(node: Extract<RootContent, { type: "mdxJsxFlowElement" | "mdxJsxTextElement" }>): ReactNode {
   const props = new Map<string, string>();
   for (const attr of node.attributes) {
@@ -141,6 +174,11 @@ function component(node: Extract<RootContent, { type: "mdxJsxFlowElement" | "mdx
       const data = node.children[0];
       if (data?.type !== "code" || node.children.length !== 1) throw new Error("Chart needs one fenced CSV block");
       return <Chart csv={data.value} title={required("title")} type={props.get("type")} sub={props.get("sub")} />;
+    }
+    case "Interactive": {
+      const page = node.children[0];
+      if (page?.type !== "code" || node.children.length !== 1) throw new Error("Interactive needs one fenced HTML block");
+      return <Interactive page={page.value} title={required("title")} height={props.get("height") ?? "320"} />;
     }
     case "Check":
       return (

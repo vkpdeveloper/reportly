@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderMdx } from "./mdx";
 import { createBodySchema, opSchema } from "./document-ops";
+import { interactiveMdx } from "../skills/reportly/scripts/blocks.mjs";
 
 test("creation defaults to findings and keeps HTML intact alongside MDX blocks", () => {
   const doc = createBodySchema.parse({
@@ -69,4 +70,30 @@ test("one-line cards are not wrapped in a paragraph, inline badges are", () => {
   assert.match(cards, /^<div class="cards"><div class="card" data-item="a">/);
   assert.doesNotMatch(cards, /<p>/);
   assert.match(renderMdx("<Badge>Ready</Badge> <Badge tone=\"no\">Blocked</Badge>"), /^<p><span class="pill ok">Ready<\/span> <span/);
+});
+
+test("an interactive page reaches its frame unchanged and stays inside the sandbox", () => {
+  const page = '<p id="a">1 < 2 & "x"</p>\n\n<script>\nconst md = "```";\nel.innerHTML = `</iframe>${1 + 2}`;\n</script>';
+  const html = renderMdx(interactiveMdx(page, { title: 'Try "it"', height: 420 }));
+  const [, srcdoc] = html.match(/srcDoc="([^"]*)"/i)!;
+  const decoded = srcdoc
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#x27;/g, "'")
+    .replace(/&amp;/g, "&");
+  assert.ok(decoded.endsWith(page));
+  assert.equal(html.match(/<\/iframe>/g)?.length, 1);
+  assert.match(html, /<strong>Try &quot;it&quot;<\/strong>/);
+  assert.match(html, /style="height:420px"/);
+  assert.match(html, /sandbox="allow-scripts /);
+  assert.doesNotMatch(html, /allow-same-origin/);
+});
+
+test("interactive pages that would never settle on a height are refused", () => {
+  for (const css of ["min-height: 100vh", "height:calc(100dvh - 40px)"]) {
+    assert.throws(() => renderMdx(interactiveMdx(`<div style="${css}"></div>`, { title: "A" })), /instead of viewport units/);
+  }
+  assert.throws(() => renderMdx(interactiveMdx("<p>Hi</p>", { title: "A", height: "tall" })), /number of pixels/);
+  assert.doesNotThrow(() => renderMdx(interactiveMdx("<p>We measured 100vh on phones: fine.</p>", { title: "A" })));
 });

@@ -141,7 +141,7 @@ section>:first-child{margin-top:0}
 section>:last-child{margin-bottom:0}
 @media screen{
   main>section{padding-inline:max(0px,(100% - var(--measure))/2)}
-  main>section>:is(.plot,.diagram,.grid-2,.patch,div:has(>.patch),.cmp,.gallery,video),
+  main>section>:is(.plot,.diagram,.interactive:not([popover]),.grid-2,.patch,div:has(>.patch),.cmp,.gallery,video),
   [data-type="comparison"] section>.cards{
     width:var(--wide);margin-inline:calc((100% - var(--wide))/2);margin-block:1.6rem
   }
@@ -233,6 +233,18 @@ pre.mermaid.enlarged{cursor:zoom-out;max-height:75dvh;overflow:auto}
 pre.mermaid.enlarged svg{max-width:none!important;width:150%;min-width:600px!important}
 main video,.diagram img{display:block;width:100%;height:auto;border-radius:10px;background:var(--panel)}
 main section > video{margin:1.4em 0}
+
+/* Interactive pages: no panel of their own, so the page sits on the report. */
+.interactive{margin:1.4em 0;min-width:0}
+.interactive figcaption{display:flex;align-items:center;gap:12px;margin:0 0 10px;padding:0 4px;font-size:1rem;line-height:1.35}
+.interactive figcaption strong{flex:1;min-width:0}
+.interactive iframe{display:block;width:100%;border:0;color-scheme:dark}
+.expand{flex:none;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--dim);cursor:pointer}
+.expand:hover{background:var(--panel-2);color:var(--ink)}
+@media(pointer:coarse){.expand{width:40px;height:40px}}
+.interactive[popover] .open,.interactive:not([popover]) .close{display:none}
+.interactive:popover-open{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:16px max(16px,(100% - 1176px)/2) 32px;overflow:auto;overscroll-behavior:contain;background:var(--bg);color:inherit}
+html:has(.interactive:popover-open){overflow:hidden}
 
 /* Phases and questions */
 .phases{display:grid;gap:10px}
@@ -394,7 +406,7 @@ footer{margin-top:72px;padding-top:20px;border-top:1px solid var(--line);font-si
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html{scroll-behavior:auto}
   .shell{container-type:normal;width:auto;max-width:none}
-  .mast,.dock,.pick,dialog,.btn,.tablist,.cmp input,.cmp .knob{display:none !important}
+  .mast,.dock,.pick,dialog,.btn,.expand,.tablist,.cmp input,.cmp .knob{display:none !important}
   main{padding:14mm 16mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   section{padding-top:32px}
   main > section[id]:empty{display:none}

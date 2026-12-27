@@ -1,0 +1,35 @@
+/* Base styles for pages inside <Interactive>. theme.css loads first and supplies
+   the tokens. Element rules use :where() so any rule in the page wins. */
+html {
+  box-sizing: border-box;
+  padding: 4px; /* room for focus rings, which the frame edge would clip */
+  color: var(--read);
+  font: 400 16px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-width: none; /* the frame is as tall as the page */
+}
+*, ::before, ::after { box-sizing: inherit; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+:where(h1, h2, h3, h4, strong) { color: var(--ink); }
+:where(h1, h2, h3, h4) { margin: 0 0 0.5em; font-weight: 600; line-height: 1.25; }
+:where(p) { margin: 0 0 0.75em; }
+:where(a) { color: var(--calm); }
+:where(code, pre, kbd) { font-family: var(--mono); font-size: 0.9em; }
+:where(img, svg, canvas, video) { max-width: 100%; }
+:where(button, input, select, textarea) { font: inherit; color: var(--ink); }
+:where(button, select, textarea, input:not([type="range"], [type="checkbox"], [type="radio"], [type="color"])) {
+  min-height: 36px;
+  padding: 6px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+}
+:where(button, select, label, summary, input[type="range"], input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
+:where(button:hover) { border-color: var(--faint); }
+:where(button:disabled) { opacity: 0.5; cursor: default; }
+:where(button[aria-pressed="true"], button[aria-selected="true"]) { border-color: var(--calm); background: var(--calm-bg); }
+:where(input) { accent-color: var(--calm); }
+:where(input[type="range"]) { width: 100%; margin: 0; }
+:where(:focus-visible) { outline: 2px solid var(--calm); outline-offset: 1px; }

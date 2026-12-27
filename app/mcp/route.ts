@@ -11,8 +11,25 @@ import {
 import { deleteDocumentWithMedia, mediaUrl, uploadMedia } from "@/lib/media";
 import { requireApiUser, requireTokenUser } from "@/lib/api-auth";
 import { ApiError, documentUrl, errorJson, handle } from "@/lib/api-response";
-import { applyOps, createBodySchema, createDocument, opsBodySchema } from "@/lib/document-ops";
+import { applyOps, createBodySchema, createDocument, opSchema, opsBodySchema } from "@/lib/document-ops";
 import { getDocument, listDocuments } from "@/lib/documents";
+import { interactiveMdx } from "@/skills/reportly/scripts/blocks.mjs";
+
+const INSTRUCTIONS = [
+  "Reportly publishes live reports. Create the report first, share its URL, then push each section as it is ready.",
+  "Make reports people can use, not only read. When the reader could try a design, choose between options, tune a value, step through a process or filter data, build that with add_interactive instead of describing it or showing a picture of it.",
+  "Most design, plan, comparison and research reports need at least one interactive page, next to the finding it supports. Leave it out when the reader would only read it: plain facts belong in Markdown, simple data in <Chart>.",
+  "Readers answer in comments, and interactive pages can write their choice there, so call list_comments before you finish.",
+].join("\n");
+
+const INTERACTIVE_GUIDE = [
+  "Add a working HTML page to a report section: a clickable prototype, design options with live controls, a calculator, a simulation, a step-through or a data explorer. Prefer it whenever the reader could do something with the content. The section must exist. Reusing a key replaces that page.",
+  "html is a complete page with inline <style> and <script>. It runs in its own sandboxed frame. Scripts and fonts from a CDN work, pinned to a version. Upload images with upload_media and use the returned URL.",
+  "Layout: about 820 to 1250px wide on desktop and about 340px on phones, so use fluid widths. The frame fits the height of the content: vh units are rejected. The page sits directly on the dark report, so leave html and body without a background, outer card, side padding or title.",
+  "Style: buttons, inputs, selects and ranges are already themed. Use the CSS variables --bg, --panel, --panel-2, --line, --line-2, --ink, --read, --dim, --faint, --calm (accent), --ok, --warn, --no (each of the last four also has -bg), --sans, --serif, --mono. A mockup of a product uses that product's own colors.",
+  "Behavior: every control must work, start in a useful state and respond to keyboard and touch. Mark a selected button with aria-pressed. localStorage and cookies are unavailable, so keep state in variables.",
+  "When the reader makes a choice, add a button that calls reportly.comment('Option B, radius 12px'). It puts the text in the comment box for them to send, and list_comments returns it.",
+].join("\n");
 
 async function result(run: () => Promise<unknown>) {
   try {
@@ -32,7 +49,7 @@ export function POST(req: Request) {
     const userId = req.headers.has("authorization")
       ? await requireApiUser(req)
       : await requireTokenUser(keys.length === 1 ? keys[0] : undefined);
-    const server = new McpServer({ name: "reportly", version: "0.1.0" });
+    const server = new McpServer({ name: "reportly", version: "0.1.0" }, { instructions: INSTRUCTIONS });
     const id = z.string().min(1);
     server.registerTool(
       "list_reports",
@@ -66,7 +83,7 @@ export function POST(req: Request) {
       "create_report",
       {
         description:
-          "Create a live report. Share its URL immediately, then use update_report as sections become ready.",
+          "Create a live report. Share its URL immediately, then use update_report as sections become ready. Plan where the reader can try, choose or tune something, and build those parts with add_interactive.",
         inputSchema: createBodySchema,
       },
       (input) =>
@@ -80,13 +97,37 @@ export function POST(req: Request) {
       "update_report",
       {
         description:
-          "Apply ordered edits atomically. Use a stable key and either mdx (Markdown) or html per section or block. Finish with a meta op setting status to done.",
+          "Apply ordered edits atomically. Use a stable key and either mdx (Markdown) or html per section or block. For prototypes, playgrounds, calculators and other working pages use add_interactive. Finish with a meta op setting status to done.",
         inputSchema: opsBodySchema.extend({ id }),
       },
       ({ id, ops }) =>
         result(async () => {
           const { version, keys } = await applyOps(id, userId, ops);
           return { id, url: documentUrl(req, id), version, keys };
+        }),
+    );
+
+    server.registerTool(
+      "add_interactive",
+      {
+        description: INTERACTIVE_GUIDE,
+        inputSchema: z.strictObject({
+          id,
+          section: z.string().describe("Key of an existing section"),
+          key: z.string().describe("Block key, for example pricing-calculator"),
+          title: z.string().trim().min(1).max(200).describe("Short caption shown above the page"),
+          html: z.string().min(1),
+          height: z.int().min(40).max(8000).optional().describe("Expected height in pixels, used until the page loads"),
+          before: z.string().optional(),
+          after: z.string().optional(),
+        }),
+      },
+      ({ id, html, title, height, ...block }) =>
+        result(async () => {
+          const op = opSchema.safeParse({ op: "block", ...block, mdx: interactiveMdx(html, { title, height }) });
+          if (!op.success) throw new ApiError(400, z.prettifyError(op.error));
+          const { version } = await applyOps(id, userId, [op.data]);
+          return { id, url: documentUrl(req, id), version, key: block.key };
         }),
     );
 

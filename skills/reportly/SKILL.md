@@ -43,10 +43,11 @@ where `<skill-root>` is the directory containing this SKILL.md.
    ```
 
 3. **Send the url to the user immediately**, before doing the work. One line is enough: what it is and that it fills in live.
-4. **Push each piece the moment it exists**: a section when its finding is clear, a block when a video is recorded. Do not batch them up for the end. Readers see a dot in the nav next to each section that changed since they looked.
-5. **Read comments** at natural checkpoints and before finishing (see Comments). Readers comment while you work.
-6. **Update the hero** as the picture changes (counts, the verdict). The final hero states the answer, not the plan.
-7. **Set status done** when everything is in: `reportly done ID`. Viewers stop polling. Do this last.
+4. **Make it interactive where the reader could do something**: try a design, choose, tune a number, step through a flow, filter rows. See [Interactive pages](#interactive-pages) and decide which sections get one while you plan.
+5. **Push each piece the moment it exists**: a section when its finding is clear, a block when a video is recorded. Do not batch them up for the end. Readers see a dot in the nav next to each section that changed since they looked.
+6. **Read comments** at natural checkpoints and before finishing (see Comments). Readers comment while you work.
+7. **Update the hero** as the picture changes (counts, the verdict). The final hero states the answer, not the plan.
+8. **Set status done** when everything is in: `reportly done ID`. Viewers stop polling. Do this last.
 
 Readers never need to reload. Do not tell them to. They can save any document as a PDF with the "Save PDF" button in the nav, so never make a PDF yourself.
 
@@ -81,7 +82,7 @@ document   title, project, type, status (live | done)
 - Writing a section replaces only the fields you send. Sending `mdx` keeps its blocks.
 - An empty section is pending. In a live report the most recently edited populated section shows as writing. Other populated sections show as done. Fill or remove every one before `done`.
 - Limits: 1 MB each for source and rendered content, 200 sections per document, 500 blocks per section.
-- Write MDX fragments. The server supplies the page: the `<head>`, fonts, CSS, contents menu, Chart.js, Mermaid, and slider scripts. Never send `<html>`, `<head>`, `<body>`, `<style>`, `<nav>`, or `<section>` tags.
+- Write MDX fragments. The server supplies the page: the `<head>`, fonts, CSS, contents menu, Chart.js, Mermaid, and slider scripts. Never send `<html>`, `<head>`, `<body>`, `<style>`, `<nav>`, or `<section>` tags, except in the page of an [interactive block](#interactive-pages), which is a document of its own.
 
 ## CLI
 
@@ -108,6 +109,8 @@ reportly upload ID FILE                                        # prints the url
 reportly image ID SECTION [KEY] --file F [--file F ...] [--title T] [--sub S] [--alt A ...]
 reportly video ID SECTION [KEY] --file F [--poster P] [--title T] [--sub S] [--alt A]
 
+reportly interactive ID SECTION [KEY] --file page.html --title T [--height N]   # a working page
+
 reportly table ID SECTION [KEY] --csv F | --json F [--title T] [--sub S]
 reportly chart ID SECTION [KEY] --csv F --title T [--type line|bar|hbar|stacked|doughnut|scatter]
                [--sub S] [--x LABEL] [--y LABEL] [--target N] [--colors calm,no,...]
@@ -124,7 +127,7 @@ reportly rm-comment ID COMMENT_ID
 - Use `--file section.mdx` or inline `--mdx STR`. For legacy HTML use a .html file, `--file -` (stdin), or `--html STR`. Send only one format per write.
 - `--before` / `--after` take a section key (for `section`) or a block key (for `block`). Without them, new items go at the end. On an existing item they move it.
 - `--nav` alone updates only the nav label.
-- `--json` prints the raw API response. On the data commands (`table` to `tests`, `image`, `video`), `--print` writes the html to stdout instead of pushing it, so you can wrap it or batch it with `ops`.
+- `--json` prints the raw API response. On the data commands (`table` to `tests`, `image`, `video`, `interactive`), `--print` writes the content to stdout instead of pushing it, so you can wrap it or batch it with `ops`.
 - Every command that adds a block takes an optional KEY. Pass a stable one (`perf-chart`) to replace it on the next run; leave it out to append.
 - Errors print `reportly: <message>` on stderr. Exit code 2 means a usage or setup problem, 1 means the server refused or could not be reached.
 
@@ -169,6 +172,66 @@ curl -sS -X PATCH "$API/docs/$ID" -H "$H" -H "Content-Type: application/json" -d
 Other endpoints: `GET /docs?q=&project=`, `GET /docs/:id`, `DELETE /docs/:id`, `DELETE /docs/:id/sections/:key`, `DELETE /docs/:id/sections/:key/blocks/:blockKey`, `POST /docs/:id/ops` with `{"ops": [...]}`.
 
 Media: `POST /docs/:id/media?name=rec-01.mp4` with the raw file as the body (`curl --data-binary @rec-01.mp4 -H "Content-Type: application/octet-stream"`) returns `{"url": ...}`. Comments: `GET /docs/:id/comments?since=MS`, `POST /docs/:id/comments` with `{"section", "item"?, "body"}`, `DELETE /docs/:id/comments/:commentId`.
+
+## Interactive pages
+
+A report can run real pages: HTML with its own CSS and JavaScript, in a frame that uses the report's theme, fits its height to the content and opens full screen. **Use them generously.** A reader who can try the thing understands it faster than one who reads about it, and tells you exactly what they want.
+
+Before writing a section, ask what the reader could *do* with it:
+
+| The section is about | Build |
+| --- | --- |
+| A screen, component or flow | A clickable prototype, with switches for the options you are weighing |
+| A choice between directions | Each direction working, with a button to pick one |
+| Cost, capacity, pricing, timing | A calculator with sliders and a result that updates as they move |
+| How something works or fails | A step-through or simulation with Next, Restart and the cases to try |
+| Many items: findings, routes, files, vendors | An explorer to filter, sort and open them |
+| Motion, spacing, color, type | A playground with live controls and the values shown |
+
+Most `design`, `comparison`, `plan` and `research` reports should have at least one. Never replace a design you could build with a screenshot of it or a description. Leave it out when there is nothing to do but read: plain facts are Markdown, simple data is `<Chart>`, and a before and after pair is `<Compare>`.
+
+```sh
+reportly interactive "$ID" checkout playground --file /tmp/checkout.html --title "Checkout prototype" --height 660
+```
+
+Start from [assets/interactive.html](assets/interactive.html). Rules for the page:
+
+- **Self-contained:** inline `<style>` and `<script>`. Libraries and fonts from a CDN work when pinned to a version. Upload images with `reportly upload` and use the printed url. Relative paths do not load.
+- **Layout:** the frame is about 820 to 1250px wide on desktop and 340px on phones. Use fluid widths and check both. The content sets the height, so `vh` units are refused. Never set `height: 100%` on `html` or `body`. `--height` only reserves space until the page loads.
+- **On the report, not in a card:** no background on `html` or `body`, no outer border, side padding or title. `--title` is the caption above it.
+- **Theme:** buttons, inputs, selects and sliders are already styled. Use `var(--bg)`, `--panel`, `--panel-2`, `--line`, `--line-2`, `--ink`, `--read`, `--dim`, `--faint`, `--calm` (accent), `--ok`, `--warn`, `--no` (these four also have `-bg`), `--sans`, `--serif` and `--mono`. A mockup of a product uses that product's own colors and type.
+- **Everything works:** no dead buttons. Start in a useful state, not an empty one. Mark the selected button with `aria-pressed="true"`. Support keyboard and touch.
+- **State lives in variables:** `localStorage` and cookies are unavailable, and a new version of the page starts fresh. An update elsewhere in the section leaves it running.
+
+### Get the choice back
+
+`reportly.comment(text)` inside the page puts text in the report's comment box, and the reader sends it. Add a button for it whenever the page ends in a decision, with every value you need to act on it:
+
+```js
+use.onclick = () => reportly.comment(`Use the ${layout} layout, ${radius.value} px corners, ${color}.`);
+```
+
+`reportly comments ID` returns it under that section. Build what they picked, reply on the section, and update the report.
+
+### In MDX
+
+The command wraps the page in a component you can also write yourself, for example inside `<Tabs>` or in an `ops` batch. Use a longer fence when the page contains backtick fences.
+
+````mdx
+<Interactive title="Checkout prototype" height="660">
+
+```html
+<style>...</style>
+<div>...</div>
+<script>...</script>
+```
+
+</Interactive>
+````
+
+### Check it
+
+Open the page on its own or in the report before you tell the user it is ready. Click every control, look for console errors, and check a phone width.
 
 ## Progressive patterns
 
@@ -300,6 +363,7 @@ Put each block component on its own line. Leave a blank line around Markdown ins
 | Colour | `<Swatch color="#274BA1" />` |
 | Gallery | Markdown images separated by blank lines inside `<Gallery>` |
 | Before and after | `<Compare before="URL" after="URL" alt="Delivery options" />` with equal-size images |
+| Something to try | `<Interactive title="Checkout prototype">` around one fenced `html` page (see [Interactive pages](#interactive-pages)) |
 | Recording | `<Video src="URL" poster="URL" title="The fee stays visible" />` |
 
 ### Interactive charts and diagrams
@@ -345,6 +409,7 @@ When the data already exists as CSV, JSON, JUnit, a patch or a source file, use 
 
 ## Before calling it done
 
+- Anything the reader could try, choose or tune is an interactive page, and every control in it works.
 - Every placeholder and pending section is filled or removed, and the hero states the final verdict.
 - Every image and video came from `reportly image`, `video`, or `upload`.
 - `reportly comments ID` shows nothing left unanswered.
