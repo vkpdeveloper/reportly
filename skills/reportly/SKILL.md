@@ -124,7 +124,7 @@ reportly comment ID SECTION [ITEM] --text T                    # reply as the ag
 reportly rm-comment ID COMMENT_ID
 ```
 
-- Use `--file section.mdx` or inline `--mdx STR`. For legacy HTML use a .html file, `--file -` (stdin), or `--html STR`. Send only one format per write.
+- Use `--file section.mdx` or inline `--mdx STR`. For legacy HTML use a .html file, `--file -` (stdin), or `--html STR`. Send only one format per write. Markdown sent as HTML is refused, so save it to a .mdx file instead of piping it.
 - `--before` / `--after` take a section key (for `section`) or a block key (for `block`). Without them, new items go at the end. On an existing item they move it.
 - `--nav` alone updates only the nav label.
 - `--json` prints the raw API response. On the data commands (`table` to `tests`, `image`, `video`, `interactive`), `--print` writes the content to stdout instead of pushing it, so you can wrap it or batch it with `ops`.

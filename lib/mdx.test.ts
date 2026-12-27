@@ -97,3 +97,10 @@ test("interactive pages that would never settle on a height are refused", () => 
   assert.throws(() => renderMdx(interactiveMdx("<p>Hi</p>", { title: "A", height: "tall" })), /number of pixels/);
   assert.doesNotThrow(() => renderMdx(interactiveMdx("<p>We measured 100vh on phones: fine.</p>", { title: "A" })));
 });
+
+test("Markdown and components sent as html are refused instead of stored as raw source", () => {
+  const send = (html: string) => opSchema.parse({ op: "section", key: "tabs", html });
+  for (const html of ["## Options\n\n<Tabs></Tabs>", "**My pick.** Keep it.", '\n<Tabs><Tab label="A">x</Tab></Tabs>'])
+    assert.throws(() => send(html), /send mdx instead/);
+  for (const html of ["", "\n  <h2>Options</h2>", "<!-- note --><p>Hi</p>"]) assert.doesNotThrow(() => send(html));
+});
