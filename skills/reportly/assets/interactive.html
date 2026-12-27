@@ -1,0 +1,43 @@
+<!-- A model for `reportly interactive`: a live preview, controls that change it, and
+     a button that hands the reader's choice back as a comment. -->
+<style>
+  .try { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; }
+  .preview { display: grid; place-items: center; min-height: 260px; padding: 24px; background: var(--panel); border-radius: 14px; }
+  .controls { display: grid; gap: 18px; align-content: start; }
+  .sizes { display: flex; gap: 6px; }
+  .line { display: flex; justify-content: space-between; }
+  /* The product's own look, not the report's. */
+  .buy { min-height: 0; border: 0; background: #1f7a4d; color: #fff; font-weight: 600; }
+  @media (max-width: 720px) { .try { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="try">
+  <div class="preview"><button class="buy" id="buy">Add to basket</button></div>
+  <div class="controls">
+    <div class="sizes" id="sizes"><button value="14">Small</button><button value="16">Medium</button><button value="19">Large</button></div>
+    <label><span class="line">Corners <output id="out"></output></span><input type="range" id="radius" min="0" max="28" value="10"></label>
+    <button id="use">Use this button</button>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let size = 16;
+  let count = 0;
+  function draw() {
+    const radius = $("radius").value;
+    $("out").textContent = radius + " px";
+    $("buy").style.cssText = `font-size:${size}px; padding:${size * 0.8}px ${size * 1.6}px; border-radius:${radius}px`;
+    $("buy").textContent = count ? `In basket: ${count}` : "Add to basket";
+    for (const button of $("sizes").children) button.setAttribute("aria-pressed", Number(button.value) === size);
+  }
+  $("sizes").onclick = (event) => {
+    if (!event.target.value) return;
+    size = Number(event.target.value);
+    draw();
+  };
+  $("radius").oninput = draw;
+  $("buy").onclick = () => { count++; draw(); };
+  $("use").onclick = () => reportly.comment(`Use the ${size} px button with ${$("radius").value} px corners.`);
+  draw();
+</script>

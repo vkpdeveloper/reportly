@@ -240,9 +240,11 @@ export const commentsJs = String.raw`
       }
     }
 
-    // The pinned composer: comments about the whole report.
+    // The pinned composer: comments about the whole report, or about the section
+    // of the interactive page that wrote the draft in it.
+    var draft = null;
     async function post() {
-      var body = { section: firstSection(), author: name, body: text.value.trim() };
+      var body = { section: draft ? draft.section : firstSection(), author: name, body: text.value.trim() };
       if (posting || !body.body || !body.section) return;
       posting = true;
       fitDock();
@@ -251,6 +253,7 @@ export const commentsJs = String.raw`
       try {
         await submit(body);
         text.value = "";
+        draft = null;
         render();
       } catch (e) {
         err.textContent = e.message || "Could not post the comment";
@@ -260,7 +263,10 @@ export const commentsJs = String.raw`
         fitDock();
       }
     }
-    text.addEventListener("input", fitDock);
+    text.addEventListener("input", function () {
+      if (!text.value.trim()) draft = null;
+      fitDock();
+    });
     text.addEventListener("focus", function () { if (chat.hidden) open(); });
     onEnter(text, post);
     send.addEventListener("click", post);
@@ -383,6 +389,16 @@ export const commentsJs = String.raw`
 
     var syncing = false;
     report.comments = {
+      // Fills the composer for an interactive page. The reader still has to send it.
+      draft: function (section, body) {
+        var mine = text.value.trim();
+        // A new choice replaces the last draft, but never words the reader typed.
+        if (draft && mine === draft.text) mine = "";
+        draft = { section: section, text: (mine ? mine + "\n" : "") + body.trim().slice(0, 2000) };
+        text.value = draft.text;
+        text.focus({ preventScroll: true });
+        fitDock();
+      },
       // Called by the live client with the server's count after each poll.
       sync: async function (count) {
         if (count === known || syncing) return;

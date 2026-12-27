@@ -66,6 +66,22 @@ const toNumber = (v) => {
 };
 const isNumber = (v) => Number.isFinite(toNumber(v));
 
+// ---------- interactive page ----------
+
+/**
+ * Wraps an HTML page as the MDX component that runs it in its own frame.
+ * @param {string} html
+ * @param {{ title: string, height?: number | string }} opts
+ */
+export function interactiveMdx(html, { title, height }) {
+  if (!title) throw new Error("an interactive page needs a title");
+  // The fence must be longer than any run of backticks in the page's own code.
+  const longest = Math.max(2, ...(html.match(/`+/g) ?? []).map((run) => run.length));
+  const fence = "`".repeat(longest + 1);
+  const size = height === undefined ? "" : ` height="${esc(height)}"`;
+  return `<Interactive title="${esc(title)}"${size}>\n\n${fence}html\n${html.trim()}\n${fence}\n\n</Interactive>`;
+}
+
 // ---------- table ----------
 
 export function tableHtml(rows, { title, sub } = {}) {

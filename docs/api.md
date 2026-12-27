@@ -12,6 +12,8 @@ A **document** has `title`, `project`, `type`, `status` (`live` or `done`) and a
 
 Use `mdx` for section and block content on create, PUT, append and batch operations. For example, send `{"mdx":"## Results"}`. See the [component guide](../skills/reportly/SKILL.md#writing-mdx). The server keeps the source and renders a snapshot for the reader. GET returns both `mdx` and `html` for MDX content. Send only one when writing. Updating a nav label or position preserves both. Replacing content with legacy `html` clears its MDX source.
 
+For a page with its own CSS and JavaScript, send `<Interactive title="..." height="420">` around one fenced `html` block as `mdx`. `height` is optional and only reserves space until the page loads. It renders as a sandboxed `<iframe srcdoc>` that loads `/theme.css`, `/frame.css` and `/frame.js`. Pages that size themselves with viewport height units return 400. See [Interactive pages](../skills/reportly/SKILL.md#interactive-pages).
+
 A **section** has a `key` (its anchor id, `^[a-z0-9][a-z0-9-]{0,63}$`), an optional `nav` label, `html`, and an ordered list of **blocks**. It renders as:
 
 ```html

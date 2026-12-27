@@ -2,6 +2,7 @@
 import { sectionInnerHtml } from "./section-html";
 import { templateCss } from "./template/css";
 import { liveClientJs } from "./template/live";
+import { framesJs } from "./template/frames";
 import { reportRuntimeJs } from "./template/runtime";
 import { commentsJs } from "./template/comments";
 import { diagramsJs, navJs, widgetsJs } from "./template/scripts";
@@ -92,6 +93,7 @@ ${previewMeta(doc)}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 <style>${templateCss}</style>
 <script>${reportRuntimeJs}</script>
+<script>${framesJs}</script>
 </head>
 <body data-type="${doc.type}">
 <header class="mast">

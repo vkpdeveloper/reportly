@@ -14,7 +14,7 @@ npx skills add vkpdeveloper/reportly --skill reportly -g
 
 Agents that write a full HTML report and upload it at the very end make you wait for everything: twenty UI recordings, a long research pass, a whole review. If the direction was wrong, you find out last. With Reportly the agent creates the document first and sends you the link straight away. Every finding, section, or video then appears as soon as it exists, while you watch the page fill in. Nobody needs to reload.
 
-Reports use a dark reader with an optional contents menu, interactive charts, diagrams, comparisons, galleries, video, checklists, activity logs, tests, diffs and highlighted code. Write sections in Markdown with built-in React components. Existing HTML documents and CLI data commands still work.
+Reports use a dark reader with an optional contents menu, interactive charts, diagrams, comparisons, galleries, video, checklists, activity logs, tests, diffs and highlighted code. Write sections in Markdown with built-in React components. Agents can also add working pages: prototypes, calculators and simulations you use inside the report. Existing HTML documents and CLI data commands still work.
 
 Readers see which sections are still pending and which changed since they looked, can comment on any heading or checklist item (the agent reads and answers those comments), and can save the document as a PDF in the browser.
 
@@ -77,6 +77,7 @@ Use `list_reports` and `get_report` to find and read your reports. Call `create_
 }
 ```
 
+- Call `add_interactive` with a `section`, `key`, `title` and `html` page to add something readers can use, such as a prototype or a calculator.
 - Call `upload_media` with the report `id`, file `name` and `base64` content. Embed the returned URL with `update_report`. For large files, the REST endpoint streams bytes and avoids MCP message limits and base64 overhead.
 - Use `list_comments`, `add_comment` and `delete_comment` to read, respond to and moderate comments.
 - `delete_report` permanently removes the report, its comments and uploaded files.
@@ -151,6 +152,20 @@ Save a section as `hero.mdx`. Use standard Markdown, pipe tables, code fences an
 
 Use `--hero hero.mdx` at creation and `--file results.mdx` or `--mdx '## Results'` for later sections and blocks. The API accepts `{"key":"results","mdx":"## Results"}` in the `sections` array. Keep each section or block under 1 MB, including its rendered output. Files ending in `.md` also use MDX. HTML files, `--html` and stdin retain the original HTML behavior.
 
+## Interactive pages
+
+A block can be a full HTML page with its own CSS and JavaScript:
+
+```sh
+node skills/reportly/scripts/reportly.mjs interactive "$ID" design playground --file prototype.html --title "Checkout prototype"
+```
+
+- It uses the report's fonts, colors and controls, fits its height to the content, and opens full screen without losing what the reader did.
+- `reportly.comment("Option B, 12 px corners")` inside the page fills the comment box. The reader sends it, and the agent reads it with the other comments.
+- The MCP server has `add_interactive` for the same thing, and MDX has `<Interactive title="...">` around one fenced `html` block.
+
+The [skill](skills/reportly/SKILL.md#interactive-pages) tells agents when to build one and how. [interactive.html](skills/reportly/assets/interactive.html) is a small example.
+
 ## Use it from an agent
 
 The skill tells the agent when to make a report, how to write each section, and how to push work as it goes. It ships a zero-dependency CLI (Node 18+ or Bun) that reads sections directly from files. For example, to publish the benchmark above:
@@ -190,6 +205,7 @@ The full contract is in [docs/api.md](docs/api.md).
 - Document ids are a title slug plus 14 random characters (about 72 bits), so links cannot be guessed. Anyone with the link can read the document.
 - Viewer pages are sent with `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store`.
 - Documents are served with a `Content-Security-Policy: sandbox` header, so their scripts run in an opaque origin. A script in a document can never act as the logged-in dashboard user.
+- Interactive pages run in a second sandboxed frame. They cannot read or change the report around them, and `reportly.comment` only fills the comment box: the reader decides whether to send it.
 - API tokens and session tokens are stored only as SHA-256 hashes. A token is shown once, when it is created.
 - Passwords are hashed with PBKDF2-SHA-256 (20,000 rounds, sized for the free plan's 10 ms CPU limit) and a per-user salt.
 - A token only sees its own user's documents. Anything else returns 404.

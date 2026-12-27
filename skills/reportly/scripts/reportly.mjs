@@ -37,6 +37,12 @@ Sections and blocks (use .mdx or .md files, --mdx STR, or legacy HTML)
   ops ID --file ops.json                       Apply a batch of ops as one version.
                                                The file holds {"ops": [...]} or [...].
 
+Interactive (prototypes, playgrounds, calculators, simulations, explorers)
+  interactive ID SECTION [KEY] --file page.html --title T [--height N]
+                                               Run an HTML page with its own CSS and JS
+                                               inside the report. It fits its height
+                                               to the page and opens full screen.
+
 Live progress
   plan ID KEY=LABEL [KEY=LABEL ...]            Add the sections you plan to write. They
                                                show as pending in the nav until filled.
@@ -85,7 +91,7 @@ Environment
 const VALUE_FLAGS = new Set([
   ...["title", "project", "hero", "q", "status", "file", "html", "mdx", "nav", "before", "after"],
   ...["text", "state", "note", "sub", "alt", "poster", "csv", "type", "x", "y", "target", "colors"],
-  ...["name", "cmd", "lines", "src", "mark", "junit", "since"],
+  ...["name", "cmd", "lines", "src", "mark", "junit", "since", "height"],
 ]);
 // These may be given more than once; every value is kept in flags.all[name].
 const REPEAT_FLAGS = new Set(["file", "alt"]);
@@ -292,9 +298,9 @@ async function dataBlock(command, args, flags, out, build) {
   const usage = `${command} ID SECTION [KEY] ...`;
   if (!flags.print && (args.length < 2 || args.length > 3)) throw new UsageError(`usage: reportly ${usage}`);
   const [id, section, key] = args;
-  const html = build({ id, section, key });
-  if (flags.print) return process.stdout.write(`${html}\n`);
-  return pushBlock(id, section, key, html, flags, out);
+  const content = build({ id, section, key });
+  if (flags.print) return process.stdout.write(`${typeof content === "string" ? content : content.mdx}\n`);
+  return pushBlock(id, section, key, content, flags, out);
 }
 
 /** Wraps builder errors (bad csv, unknown chart type) as usage errors. */
@@ -454,6 +460,13 @@ async function run(argv) {
       } finally {
         if (dir) rmSync(dir, { recursive: true, force: true });
       }
+    }
+    case "interactive": {
+      return dataBlock(command, args, flags, out, () => {
+        if (flags.file === undefined) throw new UsageError("interactive needs --file page.html (or --file - for stdin)");
+        const page = readFile(flags.file);
+        return { mdx: usage(() => blocks.interactiveMdx(page, { title: flags.title, height: flags.height })) };
+      });
     }
     case "table": {
       return dataBlock(command, args, flags, out, () => {
