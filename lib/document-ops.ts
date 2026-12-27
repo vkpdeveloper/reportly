@@ -26,7 +26,17 @@ const nav = z.string().max(200).nullable();
 const content = { html: html.optional(), mdx: html.optional() };
 
 function compile<T extends { html?: string; mdx?: string }>(input: T) {
-  if (input.mdx === undefined) return input;
+  if (input.mdx === undefined) {
+    // Stored as is, Markdown in `html` would reach readers as raw source. Real
+    // HTML opens with a lowercase tag or a comment, MDX components are capitalized.
+    if (input.html?.trim() && !/^\s*<[a-z!]/.test(input.html)) {
+      throw new ApiError(
+        400,
+        "html must start with an HTML tag. For Markdown or components send mdx instead (CLI: --file section.mdx or --mdx)",
+      );
+    }
+    return input;
+  }
   if (input.html !== undefined) throw new ApiError(400, "provide either mdx or html");
   let rendered: string;
   try {
