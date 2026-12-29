@@ -27,7 +27,7 @@ const notFound = `<!doctype html><meta charset="utf-8"><meta name="viewport" con
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const doc = await getDocument(id);
+  const doc = await getDocument(id, { includeSource: false });
   if (!doc) return new Response(notFound, { status: 404, headers });
   const liveUrl = `${new URL(request.url).origin}/api/live/${encodeURIComponent(id)}`;
   const comments = await listComments(id);
