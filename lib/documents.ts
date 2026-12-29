@@ -20,10 +20,16 @@ export function getDocumentRow(id: string) {
 }
 
 /** Ordered sections, each with its ordered blocks. */
-export async function loadSections(docId: string): Promise<Section[]> {
+async function loadSections(docId: string, includeSource: boolean): Promise<Section[]> {
+  // Viewers need the rendered HTML only. Keep the original MDX for API and MCP reads.
+  const source = includeSource ? "mdx" : "NULL AS mdx";
   const [sections, blocks] = await db().batch<SectionRow | BlockRow>([
-    db().prepare("SELECT * FROM sections WHERE doc_id = ? ORDER BY position").bind(docId),
-    db().prepare("SELECT * FROM blocks WHERE doc_id = ? ORDER BY position").bind(docId),
+    db()
+      .prepare(`SELECT doc_id, key, position, nav, html, rev, ${source} FROM sections WHERE doc_id = ? ORDER BY position`)
+      .bind(docId),
+    db()
+      .prepare(`SELECT doc_id, section_key, key, position, html, ${source} FROM blocks WHERE doc_id = ? ORDER BY position`)
+      .bind(docId),
   ]);
   const bySection = new Map<string, Section["blocks"]>();
   for (const block of blocks.results as BlockRow[]) {
@@ -41,10 +47,10 @@ export async function loadSections(docId: string): Promise<Section[]> {
   }));
 }
 
-export async function getDocument(id: string): Promise<FullDocument | null> {
+export async function getDocument(id: string, { includeSource = true } = {}): Promise<FullDocument | null> {
   const row = await getDocumentRow(id);
   if (!row) return null;
-  return { ...toSummary(row), userId: row.user_id, sections: await loadSections(id) };
+  return { ...toSummary(row), userId: row.user_id, sections: await loadSections(id, includeSource) };
 }
 
 export async function listDocuments(userId: string, opts: { q?: string; project?: string; limit?: number } = {}) {
